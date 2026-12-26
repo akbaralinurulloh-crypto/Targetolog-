@@ -1,0 +1,1 @@
+anthropic>=1.0   # faqat AI tahlil uchun; qolgan hamma narsa standart kutubxonada

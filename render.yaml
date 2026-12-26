@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: muhtasham-lid-bot
+    runtime: python
+    plan: starter          # doimiy disk uchun pullik tarif kerak
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    numInstances: 1
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - {key: DB_PATH, value: /var/data/lids.db}
+      - {key: TG_BOT_TOKEN, sync: false}
+      - {key: TG_GROUP_ID, sync: false}
+      - {key: OWNER_ID, sync: false}
+      - {key: META_PAGE_ID, sync: false}
+      - {key: META_PAGE_TOKEN, sync: false}
+      - {key: META_APP_SECRET, sync: false}
+      - {key: META_VERIFY_TOKEN, sync: false}
+      - {key: META_AD_ACCOUNT_ID, sync: false}
+      - {key: META_ADS_TOKEN, sync: false}
+      - {key: PRIVACY_URL, sync: false}
+      - {key: META_DATASET_ID, sync: false}
+      - {key: ANTHROPIC_API_KEY, sync: false}
+      - {key: MAX_DAILY_BUDGET, value: "50"}
