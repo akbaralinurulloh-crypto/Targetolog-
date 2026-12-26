@@ -176,10 +176,6 @@ def norm_phone(raw):
     return "+" + d if d else ""
 
 
-def mask(phone):
-    return phone[:6] + "***" + phone[-2:] if len(phone) > 8 else "***"
-
-
 def is_name(key):
     key = key.strip(" :?")
     return (key in ("full_name", "first_name", "last_name") or "name" in key
@@ -237,6 +233,9 @@ class App:
         self._fill_names()
         self.ads = None  # targetolog.Targetolog
         cfg.group_id = cfg.group_id or int(self.kv("group") or 0)
+        if not self.kv("full_phone") and self.one("SELECT 1 FROM pragma_table_info('leads') WHERE name='dirty'"):  # guruhdagi eski yashirin kartochkalar bir marta qayta yoziladi
+            self.q("UPDATE leads SET dirty=1")
+            self.kv("full_phone", 1)
 
     def _add_columns(self):
         """1-bosqich bazasi bo'lsa, yangi ustunlar qo'shiladi."""
@@ -411,7 +410,7 @@ class App:
 
     def card(self, lead, full):
         e = lambda s: html.escape(s or "—")
-        phone = lead["phone"] if full else mask(lead["phone"] or "")
+        phone = lead["phone"]  # rahbar qarori: guruhda ham to'liq
         lines = [f"<b>Lid #{lead['id']}</b> · {self.local(lead['created']):%d.%m, %H:%M}",
                  f"👤 {e(lead['name'])}",
                  f"📞 {e(phone)}",

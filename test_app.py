@@ -80,7 +80,7 @@ class Flow(unittest.TestCase):
         self.new_lead()
         self.assertEqual(self.lead()["operator_id"], A)
         self.assertIn("+998901234567", self.tg.texts(A)[-1])
-        self.assertNotIn("+998901234567", " ".join(self.tg.texts(GROUP)))
+        self.assertIn("+998901234567", " ".join(self.tg.texts(GROUP)))
         self.press(A, "acc:1")
         self.press(A, "st:1:willcome")
         self.msg(A, "Ertaga keladi, raqami +998 90 123 45 67")
