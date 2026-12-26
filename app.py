@@ -967,7 +967,8 @@ def make_server(app, port):
                 if cfg.verify_token and hmac.compare_digest(token.encode(), cfg.verify_token.encode()):
                     return self.reply(200, q.get("hub.challenge", [""])[0])
                 return self.reply(403, "no")
-            if url.path in ("/dashboard", "/api/dashboard"):
+            if url.path in ("/dashboard", "/api/dashboard", "/manifest.webmanifest",
+                            "/icon-180.png", "/icon-192.png", "/icon-512.png"):
                 import dashboard
                 return dashboard.serve(app, self, url)
             self.reply(200)

@@ -162,6 +162,9 @@ class Targetolog:
             self.fetch_drive(text)
             return True
         cmd, _, arg = text.partition(" ")
+        if cmd == "/parol":
+            self.cmd_password(arg.strip(), m.get("message_id"))
+            return True
         handler = {"/chiqish": self.cmd_logout, "/dashboard": self.cmd_dashboard, "/menu": self.cmd_menu, "/videolar": self.cmd_videos, "/hisobot": self.cmd_report,
                    "/byudjet": self.cmd_budget, "/narx": self.cmd_target, "/reklama": self.cmd_launch,
                    "/stop": self.cmd_stop, "/kreativlar": self.cmd_creatives, "/roi": self.cmd_roi,
@@ -269,14 +272,23 @@ class Targetolog:
     def cmd_dashboard(self, arg):
         if not self.cfg.dash_url:
             return self.tell("Panel serverda ishlaydi, hozir server manzili yo'q.")
-        import dashboard
-        link = f"{self.cfg.dash_url}#code={dashboard.login_code(self.app)}"
         self.app.safe_send(self.cfg.owner_id,
-                           "To'liq tahlil: reklama, videolar, auditoriya, voronka, lidlar, pul.\n\n"
-                           f"🖥 <a href=\"{link}\">Brauzerda to'liq ekranda ochish</a>\n"
-                           "Havola 10 daqiqa va bir marta ishlaydi, hech kimga yubormang. Keyin brauzer 30 kun "
-                           "eslab qoladi. Hamma brauzerdan chiqarish: /chiqish",
+                           "Panel manzili (brauzerda yoki ilova sifatida oching):\n"
+                           f"{self.cfg.dash_url}\n\n"
+                           "Kirish paroli: <code>/parol yangiparol</code> (kamida 8 belgi). "
+                           "Hamma qurilmadan chiqarish: /chiqish",
                            [[("📱 Telegram ichida ochish", self.cfg.dash_url)]], disable_web_page_preview=True)
+
+    def cmd_password(self, password, message_id):
+        import dashboard
+        try:  # parol chat tarixida qolmasin
+            self.app.tg.call("deleteMessage", chat_id=self.cfg.owner_id, message_id=message_id)
+        except Exception as e:
+            log.warning("parol xabari o'chmadi: %s", e)
+        if not dashboard.set_password(self.app, password):
+            return self.tell("Parol kamida 8 belgi bo'lsin: <code>/parol yangiparol</code>")
+        self.tell("✅ Parol saqlandi, yozgan xabaringiz o'chirildi. Endi panel manzilini ochib parolni kiriting:\n"
+                  f"{self.cfg.dash_url}")
 
     def cmd_logout(self, arg):
         import dashboard

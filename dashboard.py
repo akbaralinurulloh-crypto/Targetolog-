@@ -1,7 +1,7 @@
 """Telegram ichida ochiladigan boshqaruv paneli: ma'lumot yig'ish va kirishni tekshirish.
 
 Sahifaning o'zida (dashboard.html) hech qanday ma'lumot yo'q. Ma'lumot faqat egasiga beriladi:
-Telegram ichida Telegram imzosi bilan, brauzerda esa bot bergan bir martalik havola orqali olingan kalit bilan.
+Telegram ichida Telegram imzosi bilan, brauzer va o'rnatilgan ilovada esa egasi qo'ygan parol bilan.
 """
 import hashlib
 import hmac
@@ -27,7 +27,12 @@ RANK = {"contacted": 1, "sent": 2, "thinking": 2, "willcome": 3, "came": 4, "dep
 FUNNEL = ((0, "Lid tushdi"), (1, "Bog'lanildi"), (2, "Ma'lumot berildi"), (3, "Ofisga keladi"),
           (4, "Ofisga keldi"), (5, "Zaklad"), (6, "Sotildi"))
 CACHE_SECONDS = 1800  # Meta so'rov chegarasiga urilmaslik uchun
-LINK_SECONDS, SESSION_SECONDS = 600, 30 * 86400
+SESSION_SECONDS = 365 * 86400
+TRIES, LOCK_SECONDS, MIN_PASSWORD = 8, 600, 8
+ICONS = ("icon-180.png", "icon-192.png", "icon-512.png")
+MANIFEST = dict(name="Umra Ads OS", short_name="Umra Ads", start_url="/dashboard", scope="/", display="standalone",
+                background_color="#0b1018", theme_color="#0b1018",
+                icons=[dict(src=f"/icon-{n}.png", sizes=f"{n}x{n}", type="image/png") for n in (192, 512)])
 _cache, _locks, _guard = {}, {}, threading.Lock()
 
 
@@ -48,12 +53,19 @@ def check_init_data(init_data, token, owner_id, now=None, max_age=86400):
         return False
 
 
-# ---------- brauzerdan kirish ----------
-def login_code(app):
-    """Bir marta ishlaydigan, 10 daqiqalik kirish kodi (faqat egasining chatiga yuboriladi)."""
-    code = secrets.token_urlsafe(24)
-    app.kv("dash_code", f"{hashlib.sha256(code.encode()).hexdigest()}:{int(time.time()) + LINK_SECONDS}")
-    return code
+# ---------- brauzer va ilovadan kirish ----------
+def password_hash(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt), 200_000).hex()
+
+
+def set_password(app, password):
+    if len(password) < MIN_PASSWORD:
+        return False
+    salt = secrets.token_hex(16)
+    app.kv("dash_password", f"{salt}:{password_hash(password, salt)}")
+    logout_all(app)  # yangi parol: eski kirishlar bekor
+    app.kv("dash_fails", "0:0")
+    return True
 
 
 def sign_session(app, expires, epoch):
@@ -61,16 +73,24 @@ def sign_session(app, expires, epoch):
     return hmac.new(key, f"{expires}.{epoch}".encode(), hashlib.sha256).hexdigest()
 
 
-def exchange(app, code):
-    """Kodni brauzer kalitiga almashtiradi; kod shu zahoti kuyadi. Xato bo'lsa None."""
+def sign_in(app, password):
+    """(http holat, javob). Ketma-ket xato urinishlar vaqtincha to'xtatiladi."""
     with _guard:
-        stored, _, until = (app.kv("dash_code") or "").partition(":")
-        given = hashlib.sha256(str(code).encode()).hexdigest()
-        if not stored or not hmac.compare_digest(stored, given) or time.time() > int(until):
-            return None
-        app.kv("dash_code", "")
+        salt, _, good = (app.kv("dash_password") or "").partition(":")
+        if not good:
+            return 409, {"error": "nopassword"}
+        fails, since = (int(x) for x in (app.kv("dash_fails") or "0:0").split(":"))
+        now = int(time.time())
+        if now - since > LOCK_SECONDS:
+            fails, since = 0, now
+        if fails >= TRIES:
+            return 429, {"error": "locked"}
+        if not hmac.compare_digest(password_hash(str(password), salt), good):
+            app.kv("dash_fails", f"{fails + 1}:{since}")
+            return 403, {"error": "auth"}
+        app.kv("dash_fails", "0:0")
     expires, epoch = int(time.time()) + SESSION_SECONDS, app.kv("dash_epoch") or "0"
-    return f"{expires}.{epoch}.{sign_session(app, expires, epoch)}"
+    return 200, {"token": f"{expires}.{epoch}.{sign_session(app, expires, epoch)}"}
 
 
 def check_session(app, header):
@@ -85,7 +105,6 @@ def check_session(app, header):
 
 def logout_all(app):
     app.kv("dash_epoch", int(app.kv("dash_epoch") or 0) + 1)
-    app.kv("dash_code", "")
 
 
 def period(app, key):
@@ -397,19 +416,24 @@ def reply(handler, code, body, kind):
 
 
 def login(app, handler):
-    """POST /api/login {"code": ...}"""
+    """POST /api/login {"password": ...}"""
     length = int(handler.headers.get("Content-Length") or 0)
-    token = None
+    status, answer = 403, {"error": "auth"}
     if 0 < length <= 1000:
         try:
-            token = exchange(app, json.loads(handler.rfile.read(length))["code"])
+            status, answer = sign_in(app, json.loads(handler.rfile.read(length))["password"])
         except (ValueError, KeyError, TypeError):
             pass
-    body = json.dumps({"token": token} if token else {"error": "auth"}).encode()
-    reply(handler, 200 if token else 403, body, "application/json")
+    reply(handler, status, json.dumps(answer).encode(), "application/json")
 
 
 def serve(app, handler, url):
+    folder = os.path.dirname(PAGE)
+    if url.path == "/manifest.webmanifest":
+        return reply(handler, 200, json.dumps(MANIFEST).encode(), "application/manifest+json")
+    if url.path.lstrip("/") in ICONS:
+        with open(os.path.join(folder, url.path.lstrip("/")), "rb") as f:
+            return reply(handler, 200, f.read(), "image/png")
     """/dashboard va /api/dashboard. Boshqa yo'l bo'lsa False."""
     if url.path == "/dashboard":
         with open(PAGE, "rb") as f:

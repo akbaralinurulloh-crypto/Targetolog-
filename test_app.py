@@ -142,17 +142,22 @@ class Flow(unittest.TestCase):
         self.assertIsNone(data["meta"])
         json.dumps(data)
 
-    def test_browser_link_is_single_use_and_revocable(self):
+    def test_password_login_lock_and_revoke(self):
         self.app.cfg.tg_token = "T"
-        code = dashboard.login_code(self.app)
-        self.assertIsNone(dashboard.exchange(self.app, "boshqa"))
-        token = dashboard.exchange(self.app, code)
-        self.assertTrue(dashboard.check_session(self.app, "Bearer " + token))
-        self.assertIsNone(dashboard.exchange(self.app, code))  # ikkinchi marta ishlamaydi
-        for bad in ("", "Bearer x.y.z", "Bearer " + token[:-1] + ("0" if token[-1] != "0" else "1")):
+        self.assertEqual(dashboard.sign_in(self.app, "x")[0], 409)
+        self.assertFalse(dashboard.set_password(self.app, "qisqa"))
+        self.assertTrue(dashboard.set_password(self.app, "uzun-parol-1"))
+        status, answer = dashboard.sign_in(self.app, "uzun-parol-1")
+        self.assertEqual(status, 200)
+        header = "Bearer " + answer["token"]
+        self.assertTrue(dashboard.check_session(self.app, header))
+        for bad in ("", "Bearer x.y.z", header[:-1] + ("0" if header[-1] != "0" else "1")):
             self.assertFalse(dashboard.check_session(self.app, bad))
         dashboard.logout_all(self.app)
-        self.assertFalse(dashboard.check_session(self.app, "Bearer " + token))
+        self.assertFalse(dashboard.check_session(self.app, header))
+        for _ in range(dashboard.TRIES):
+            self.assertEqual(dashboard.sign_in(self.app, "boshqa-parol")[0], 403)
+        self.assertEqual(dashboard.sign_in(self.app, "uzun-parol-1")[0], 429)
 
     def test_group_reply_counts_as_contact(self):
         self.new_lead()
