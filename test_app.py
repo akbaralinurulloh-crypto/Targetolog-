@@ -181,6 +181,15 @@ class Flow(unittest.TestCase):
         crm = dashboard.crm_data(self.app, today - timedelta(days=6), today + timedelta(days=1))
         self.assertEqual((crm["funnel"][1]["n"], crm["waiting"], crm["leads"][0]["note"]), (1, 1, "o'ylab ko'radi"))
 
+    def test_rejected_after_talk_counts_as_contact(self):
+        self.new_lead()
+        self.press(A, "st:1:rejected")
+        self.press(A, "why:1:price")
+        self.msg(A, "qimmat dedi")
+        today = self.app.local().date()
+        crm = dashboard.crm_data(self.app, today - timedelta(days=6), today + timedelta(days=1))
+        self.assertEqual(crm["funnel"][1]["n"], 1)
+
     def test_stranger_cannot_touch(self):
         self.new_lead()
         self.press(B, "st:1:sold")

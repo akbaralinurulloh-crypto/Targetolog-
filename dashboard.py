@@ -243,7 +243,9 @@ def crm_data(app, since, until):
     for lead in leads:
         history = events.get(lead["id"], [])
         unfinished = waiting.get(lead["id"])
-        rank = max([RANK.get(lead["stage"], 0), 1 if unfinished else 0] + [RANK.get(e["action"], 0) for e in history])
+        # rad sababi "qimmat", "sana", "boshqa firma", "adashgan" bo'lsa, demak gaplashilgan
+        talked = bool(unfinished) or (lead["stage"] == "rejected" and lead["reason"] in ("price", "date", "other", "mistake"))
+        rank = max([RANK.get(lead["stage"], 0), int(talked)] + [RANK.get(e["action"], 0) for e in history])
         for step, _ in FUNNEL:
             reached[step] += rank >= step
         stages[lead["stage"]] = stages.get(lead["stage"], 0) + 1
