@@ -229,6 +229,8 @@ def crm_data(app, since, until):
     for e in app.q("SELECT lead_id, ts, action, actor FROM events ORDER BY id"):
         events.setdefault(e["lead_id"], []).append(e)
 
+    # xulosasi yozilgan, sana/summa kutilayotgan lidlar: suhbat bo'lgan
+    waiting = {p["lead_id"]: p for p in app.q("SELECT lead_id, stage, note FROM pending WHERE step IN ('date','money')")}
     stages = {k: 0 for k in STAGES}
     reasons, waits, firsts = {}, [], []
     by_hour, by_weekday, by_day, videos, operators = [0] * 24, [0] * 7, {}, {}, {}
@@ -240,7 +242,8 @@ def crm_data(app, since, until):
     listed = []
     for lead in leads:
         history = events.get(lead["id"], [])
-        rank = max([RANK.get(lead["stage"], 0)] + [RANK.get(e["action"], 0) for e in history])
+        unfinished = waiting.get(lead["id"])
+        rank = max([RANK.get(lead["stage"], 0), 1 if unfinished else 0] + [RANK.get(e["action"], 0) for e in history])
         for step, _ in FUNNEL:
             reached[step] += rank >= step
         stages[lead["stage"]] = stages.get(lead["stage"], 0) + 1
@@ -277,13 +280,24 @@ def crm_data(app, since, until):
         op["open"] += lead["stage"] not in CLOSED
         listed.append(dict(id=lead["id"], name=lead["name"] or "", phone=lead["phone"] or "",
                            video=lead["source"] or "", stage=lead["stage"], label=STAGES[lead["stage"]],
-                           note=lead["note"] or "", created=lead["created"], next_at=lead["next_at"],
+                           note=(unfinished["note"] if unfinished else lead["note"]) or "",
+                           waiting=bool(unfinished), created=lead["created"], next_at=lead["next_at"],
                            overdue=overdue, operator=name, profit=lead["profit"], persons=lead["persons"]))
 
     open_all = app.one("SELECT COUNT(*) c, SUM(next_at<?) late, SUM(operator_id IS NULL) free, "
                        "SUM(stage='new') fresh FROM leads WHERE stage NOT IN ('sold','rejected')", now)
     count = len(leads)
-    return dict(
+    names = {r["id"]: r["name"] or "" for r in leads}
+    feed = []
+    for e in app.q("SELECT lead_id, ts, actor, action, text FROM events WHERE ts>=? AND ts<? AND actor<>0 "
+                   "ORDER BY id DESC LIMIT 60", start, end):
+        text = e["text"] or ""
+        feed.append(dict(ts=e["ts"], id=e["lead_id"], name=names.get(e["lead_id"], ""),
+                         who=app.op_name(e["actor"]) if e["actor"] else "",
+                         what=STAGES.get(e["action"], {"qabul": "Qabul qilindi", "ovoz": "Ovozli xulosa"}
+                                         .get(e["action"], e["action"])),
+                         text="🎤 ovoz" if text.startswith("voice:") else text[:200]))
+    return dict(feed=feed, waiting=sum(x["waiting"] for x in listed),
         total=count, stages=[dict(key=k, label=v, n=stages.get(k, 0)) for k, v in STAGES.items()],
         funnel=[dict(label=label, n=reached[step], of_all=div(reached[step], count, 100),
                      of_prev=div(reached[step], reached[step - 1], 100) if step else None)

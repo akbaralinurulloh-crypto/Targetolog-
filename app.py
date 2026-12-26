@@ -235,9 +235,9 @@ class App:
         self._fill_names()
         self.ads = None  # targetolog.Targetolog
         cfg.group_id = cfg.group_id or int(self.kv("group") or 0)
-        if not self.kv("full_phone") and self.one("SELECT 1 FROM pragma_table_info('leads') WHERE name='dirty'"):  # guruhdagi eski yashirin kartochkalar bir marta qayta yoziladi
-            self.q("UPDATE leads SET dirty=1")
-            self.kv("full_phone", 1)
+        if not self.kv("group_buttons") and self.one("SELECT 1 FROM pragma_table_info('leads') WHERE name='dirty'"):
+            self.q("UPDATE leads SET dirty=1")  # guruhdagi eski kartochkalar bir marta tugmalar bilan qayta yoziladi
+            self.kv("group_buttons", 1)
 
     def _add_columns(self):
         """1-bosqich bazasi bo'lsa, yangi ustunlar qo'shiladi."""
@@ -289,11 +289,15 @@ class App:
         t = self.local()
         return str(t.isoweekday()) in self.cfg.work_days and self.cfg.work_start <= t.hour < self.cfg.work_end
 
+    @staticmethod
+    def markup(buttons):
+        return {"inline_keyboard": [
+            [{"text": t, "web_app": {"url": d}} if d.startswith("https://") else {"text": t, "callback_data": d}
+             for t, d in row] for row in buttons]}
+
     def send(self, chat_id, text, buttons=None, **extra):
         if buttons:
-            extra["reply_markup"] = {"inline_keyboard": [
-                [{"text": t, "web_app": {"url": d}} if d.startswith("https://") else {"text": t, "callback_data": d}
-                 for t, d in row] for row in buttons]}
+            extra["reply_markup"] = self.markup(buttons)
         return self.tg.call("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML", **extra)
 
     def safe_send(self, chat_id, text, buttons=None, **extra):
@@ -475,7 +479,8 @@ class App:
                 if lead["group_msg"] and lead["group_thread"] == thread:
                     try:
                         self.tg.call("editMessageText", chat_id=self.cfg.group_id, message_id=lead["group_msg"],
-                                     text=self.card(lead, False), parse_mode="HTML")
+                                     text=self.card(lead, False), parse_mode="HTML",
+                                     reply_markup=self.markup(self.buttons(lead)))
                     except RuntimeError as err:
                         if "message to edit not found" in str(err):
                             self.q("UPDATE leads SET group_msg=NULL WHERE id=?", lead["id"])
@@ -483,7 +488,8 @@ class App:
                         if "not modified" not in str(err):
                             raise
                 else:
-                    msg = self.send(self.cfg.group_id, self.card(lead, False), message_thread_id=thread)
+                    msg = self.send(self.cfg.group_id, self.card(lead, False), self.buttons(lead),
+                                    message_thread_id=thread)
                     if lead["group_msg"]:
                         try:
                             self.tg.call("deleteMessage", chat_id=self.cfg.group_id, message_id=lead["group_msg"])
@@ -640,7 +646,7 @@ class App:
                                [[(v, f"why:{lid}:{k}")] for k, v in REASONS.items()])
             else:
                 self.safe_send(uid, f"Lid #{lid}: suhbat xulosasini yozing yoki ovozli xabar yuboring. (/bekor)")
-            return ""
+            return "Botning shaxsiy chatida xulosani yozing."
         if action == "why":
             pend = self.one("SELECT * FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)
             if not pend or pend["step"] != "reason":
@@ -669,6 +675,9 @@ class App:
                 log.warning("mavzular: %s", e)
                 self.safe_send(chat["id"], "Mavzu ochib bo'lmadi. Guruhda Topics yoqilganini va bot "
                                            "“Manage topics” huquqli admin ekanini tekshirib, /setup ni qayta yozing.")
+            return
+        if self.cfg.group_id and chat.get("id") == self.cfg.group_id and not cmd:
+            self.group_reply(uid, m)
             return
         if chat.get("type") != "private":
             return
@@ -739,6 +748,38 @@ class App:
             self.handle_text(uid, "🎤 ovozli xulosa")
         elif text and not cmd:
             self.handle_text(uid, text)
+
+    def group_reply(self, uid, m):
+        """Superguruhda lid kartochkasiga "javob" qilib yozilgan gap shu lidning xulosasi bo'ladi."""
+        card_id = (m.get("reply_to_message") or {}).get("message_id")
+        lead = card_id and self.one("SELECT * FROM leads WHERE group_msg=?", card_id)
+        voice = (m.get("voice") or {}).get("file_id")
+        text = (m.get("text") or m.get("caption") or "").strip()[:500] or ("🎤 ovozli xulosa" if voice else "")
+        if not lead or not text:
+            return
+        if uid != self.cfg.owner_id and not (lead["operator_id"] == uid and
+                                             self.one("SELECT 1 FROM operators WHERE tg_id=? AND approved=1", uid)):
+            return
+        lid = lead["id"]
+        if voice:
+            self.event(lid, uid, "ovoz", "voice:" + voice)
+        if lead["stage"] in ("new", "noanswer"):
+            when = (self.local() + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+            self.set_stage(lid, uid, "contacted", text, when.timestamp())
+            done = f"✅ Lid #{lid} → {STAGES['contacted']}. Eslatma: {when:%d.%m %H:%M}"
+        else:
+            self.q("UPDATE leads SET note=?, dirty=1 WHERE id=?", text, lid)
+            self.event(lid, uid, lead["stage"], text)
+            done = f"✅ Lid #{lid}: xulosa saqlandi."
+        self.q("DELETE FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)
+        self.safe_send(self.cfg.group_id, done, message_thread_id=lead["group_thread"])
+
+    def state_summary(self):
+        """Jurnal uchun sanoq: shaxsiy ma'lumotsiz."""
+        count = lambda sql: {r[0]: r[1] for r in self.q(sql)}
+        return (f"bosqich {count('SELECT stage, COUNT(*) FROM leads GROUP BY stage')}, "
+                f"harakat {count('SELECT action, COUNT(*) FROM events GROUP BY action')}, "
+                f"yarim qolgan {count('SELECT step, COUNT(*) FROM pending GROUP BY step')}")
 
     def handle_text(self, uid, text):
         p = self.one("SELECT * FROM pending WHERE tg_id=?", uid)
@@ -883,6 +924,7 @@ class App:
                     self.kv("poll_alert", today)
 
     def run(self):
+        log.info("holat: %s", self.state_summary())
         offset, last_poll = int(self.kv("offset") or 0), 0
         while True:
             try:

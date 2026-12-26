@@ -109,6 +109,9 @@ tbody tr:hover{background:var(--grid)}
 .node:nth-child(odd){transform:translateY(-38px)}.node:nth-child(even){transform:translateY(38px)}
 .node b{display:block;font-size:19px}.node span{color:var(--ink2);font-size:11px;display:block;line-height:1.25}
 .node em{font-style:normal;font-size:11px;color:var(--accent)}
+.cone{display:grid;gap:3px;max-width:640px;margin:0 auto}
+.cone div{height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6);background:linear-gradient(90deg,var(--accent),var(--accent2));line-height:1.2;text-align:center}
+.cone b{font-size:16px}.cone span{font-size:11.5px}
 .video{display:flex;gap:11px;align-items:center;margin-bottom:12px}
 .video img{width:58px;height:58px;border-radius:12px;object-fit:cover;background:var(--panel2);flex:none}
 .stats{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));margin-bottom:12px}
@@ -311,6 +314,18 @@ function plot(labels, series, fmt, line, span = 6, H = 210) {
   });
   return out + "</svg>";
 }
+/* Voronka shakli: har qavat tepadagisidan torroq; aniq sonlar yozuvda. */
+function cone(steps) {
+  const n = steps.length, width = i => 100 - i * (52 / n);
+  return `<div class="cone">${steps.map((s, i) => {
+    const inset = (width(i) - width(i + 1)) / 2 / width(i) * 100;
+    return `<div style="width:${width(i)}%;margin:0 auto;clip-path:polygon(0 0,100% 0,${100 - inset}% 100%,${inset}% 100%);filter:saturate(${1 - i * .07}) brightness(${1 - i * .045})" data-tip="${esc(s.label + ": " + num(s.n) + (s.of_prev === null ? "" : "\nOldingi bosqichdan: " + pct(s.of_prev)))}"><b>${num(s.n)}</b><span>${esc(s.label)}${s.of_all === null ? "" : " · " + pct(s.of_all, 0)}</span></div>`;
+  }).join("")}</div>`;
+}
+function feedTable() {
+  const rows = data.crm.feed.map(f => [`<b>#${f.id}</b> ${esc(f.name || "Ismsiz")}`, stampText(f.ts), esc(f.who), esc(f.what), esc(f.text)]);
+  return `<div class="scroll">${table(["Lid","Vaqt","Kim","Nima qildi","Xulosa"], rows)}</div>`;
+}
 function bars(items, fmt = num) {
   if (!items.length) return '<div class="empty">Ma\'lumot yo\'q</div>';
   const max = Math.max(...items.map(i => i.value), 0) || 1;
@@ -359,6 +374,7 @@ function home() {
   const list = m ? [...m.ads].sort((a, z) => z.spend - a.spend).slice(0, 6) : [];
   out += card("Videolar holati", `<div class="scroll">${table(["Video","Holat","Sarf","Lid","Lid narxi","Kunlik sarf"], list.map(a => [esc(a.name), statePill(a.status), usd(a.spend), num(a.leads), usd(a.cpl), spark(adDays(a.id), "--accent", 92, 28) || "—"]))}</div>`, {w:"w6", tools:'<button data-tab="videos">Barchasi</button>'});
   out += card("Ogohlantirishlar va tavsiyalar", alertList(), {w:"w6"});
+  out += card("Bot va guruhdagi so'nggi harakatlar", feedTable(), {tools:'<button data-tab="funnel">Barchasi</button>'});
   return out;
 }
 function ads() {
@@ -423,13 +439,15 @@ function funnel() {
     tile("Ochiq lidlar", num(c.open), null, undefined, false, "barcha vaqt"), tile("Muddati o'tgan", num(c.overdue), null, undefined, true, "hozir qo'ng'iroq kerak"),
     tile("Biriktirilmagan", num(c.unassigned), null, undefined, true, "operatorsiz"), tile("Qabul qilish vaqti", minutes(c.accept_median), null, undefined, true, "o'rtadagi qiymat"),
     tile("Birinchi ish", minutes(c.first_median), null, undefined, true, "liddan keyin"), tile("Sifatsiz", pct(c.total ? c.bad / c.total * 100 : null), null, undefined, true, `${num(c.bad)} ta`)]);
-  out += card("Sotuv voronkasi", bars(c.funnel.map(f => ({label:f.label, value:f.n, side:pct(f.of_all, 0), extra: f.of_prev === null ? "" : "Oldingi bosqichdan: " + pct(f.of_prev)}))), {table: table(["Bosqich","Soni","Jamidan","Oldingidan"], c.funnel.map(f => [esc(f.label), num(f.n), pct(f.of_all), pct(f.of_prev)]))});
+  out += card("Voronka", cone(c.funnel), {w:"w6", sub:"Lid tushganidan sotuvgacha"});
+  out += card("Bosqichma-bosqich", bars(c.funnel.map(f => ({label:f.label, value:f.n, side:pct(f.of_all, 0), extra: f.of_prev === null ? "" : "Oldingi bosqichdan: " + pct(f.of_prev)}))), {table: table(["Bosqich","Soni","Jamidan","Oldingidan"], c.funnel.map(f => [esc(f.label), num(f.n), pct(f.of_all), pct(f.of_prev)])), w:"w6"});
   out += card("Hozirgi bosqichlar", bars(c.stages.map(s => ({label:s.label, value:s.n}))), {w:"w6"});
   out += card("Rad sabablari", bars(c.reasons.map(r => ({label:r.label, value:r.n}))), {w:"w6"});
   out += card("Lidlar soat bo'yicha tushishi", plot(c.by_hour.map((_, h) => String(h).padStart(2, "0")), [{name:"Lid", color:"--accent", values:c.by_hour}], num), {w:"w6"});
   out += card("Hafta kunlari bo'yicha", plot(week, [{name:"Lid", color:"--accent2", values:c.by_weekday}], num), {w:"w6"});
   out += card("Botga kunlik tushgan lidlar", plot(c.by_day.map(x => day(x.date)), [{name:"Lid", color:"--accent", values:c.by_day.map(x => x.n)}], num, true, 12));
   out += card("Operatorlar", `<div class="scroll">${table(["Operator","Lid","Bog'lanildi","Ochiq","Muddati o'tgan","Sotuv"], c.operators.map(o => [esc(o.name), num(o.leads), num(o.contacted), num(o.open), num(o.overdue), num(o.sold)]))}</div>`);
+  out += card("Bot va guruhdagi harakatlar", feedTable(), {sub:"So'nggi 60 ta"});
   return out;
 }
 let stageFilter = "";
@@ -442,7 +460,7 @@ function drawList() {
   if (!$id("list")) return;
   const find = $id("find").value.toLowerCase(), stage = stageFilter;
   const found = data.crm.leads.filter(l => (!stage || (stage === "late" ? l.overdue : l.stage === stage)) && (!find || `${l.name} ${l.phone} ${l.video} #${l.id}`.toLowerCase().includes(find)));
-  $id("list").innerHTML = found.length ? `<div class="leads">${found.map(l => `<div class="lead"><div class="a"><b>#${l.id} ${esc(l.name || "Ismsiz")}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div><div class="a"><span class="pill">${esc(l.label)}</span><span class="sub">${stampText(l.created)} · ${esc(l.operator)}</span></div><div class="sub">${esc(l.video)}</div>${l.note ? `<div>📝 ${esc(l.note)}</div>` : ""}${l.next_at ? `<div class="sub ${l.overdue ? "down" : ""}">${l.overdue ? "! Muddati o'tdi: " : "Keyingi aloqa: "}${stampText(l.next_at)}</div>` : ""}</div>`).join("")}</div>` : '<div class="empty">Lid topilmadi.</div>';
+  $id("list").innerHTML = found.length ? `<div class="leads">${found.map(l => `<div class="lead"><div class="a"><b>#${l.id} ${esc(l.name || "Ismsiz")}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div><div class="a"><span class="pill">${esc(l.label)}</span>${l.waiting ? '<span class="pill">⏳ sana kutilmoqda</span>' : ""}<span class="sub">${stampText(l.created)} · ${esc(l.operator)}</span></div><div class="sub">${esc(l.video)}</div>${l.note ? `<div>📝 ${esc(l.note)}</div>` : ""}${l.next_at ? `<div class="sub ${l.overdue ? "down" : ""}">${l.overdue ? "! Muddati o'tdi: " : "Keyingi aloqa: "}${stampText(l.next_at)}</div>` : ""}</div>`).join("")}</div>` : '<div class="empty">Lid topilmadi.</div>';
 }
 function money() {
   const $ = data.money, v = data.meta ? data.meta.ads : [];

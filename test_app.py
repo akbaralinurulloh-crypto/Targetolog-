@@ -154,6 +154,33 @@ class Flow(unittest.TestCase):
         dashboard.logout_all(self.app)
         self.assertFalse(dashboard.check_session(self.app, "Bearer " + token))
 
+    def test_group_reply_counts_as_contact(self):
+        self.new_lead()
+        lead = self.lead()
+        self.assertTrue(lead["group_msg"])
+
+        def reply(uid, text, to):
+            self.app.handle_update({"message": {"from": {"id": uid}, "text": text,
+                                                "chat": {"id": GROUP, "type": "supergroup"},
+                                                "reply_to_message": {"message_id": to}}})
+        reply(999, "begona", lead["group_msg"])
+        reply(A, "boshqa gap", 1)
+        self.assertEqual(self.lead()["stage"], "new")
+        reply(A, "gaplashdim", lead["group_msg"])
+        self.assertEqual((self.lead()["stage"], self.lead()["note"]), ("contacted", "gaplashdim"))
+        today = self.app.local().date()
+        crm = dashboard.crm_data(self.app, today - timedelta(days=6), today + timedelta(days=1))
+        self.assertEqual(crm["funnel"][1]["n"], 1)
+        self.assertEqual(crm["feed"][0]["text"], "gaplashdim")
+
+    def test_unfinished_summary_counts_as_contact(self):
+        self.new_lead()
+        self.press(A, "st:1:thinking")
+        self.msg(A, "o'ylab ko'radi")
+        today = self.app.local().date()
+        crm = dashboard.crm_data(self.app, today - timedelta(days=6), today + timedelta(days=1))
+        self.assertEqual((crm["funnel"][1]["n"], crm["waiting"], crm["leads"][0]["note"]), (1, 1, "o'ylab ko'radi"))
+
     def test_stranger_cannot_touch(self):
         self.new_lead()
         self.press(B, "st:1:sold")
