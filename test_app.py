@@ -7,7 +7,7 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
-from app import App, Config, make_server
+from app import App, Config, make_server, parse_fields
 
 TZ = timezone(timedelta(hours=5))
 
@@ -108,6 +108,15 @@ class Flow(unittest.TestCase):
         self.app.sync_group()
         self.assertEqual(len([1 for m, _ in self.tg.calls if m == "createForumTopic"]), made + 1)
         self.assertEqual(self.lead()["group_thread"], int(self.app.kv("topic:sent")))
+
+    def test_name_from_uzbek_form_field(self):
+        data = {"id": "u1", "field_data": [{"name": "ismingiz:", "values": ["Vali"]},
+                                           {"name": "telefon_raqamingiz:", "values": ["901112233"]}]}
+        self.assertEqual(parse_fields(data)["name"], "Vali")
+        self.app.add_lead(data)
+        self.app.q("UPDATE leads SET name='', extra='ismingiz:: Vali; inbox_url: x'")  # eski yozuv
+        self.app._fill_names()
+        self.assertEqual((self.lead()["name"], self.lead()["extra"]), ("Vali", "inbox_url: x"))
 
     def test_stranger_cannot_touch(self):
         self.new_lead()

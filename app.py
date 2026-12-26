@@ -180,6 +180,12 @@ def mask(phone):
     return phone[:6] + "***" + phone[-2:] if len(phone) > 8 else "***"
 
 
+def is_name(key):
+    key = key.strip(" :?")
+    return (key in ("full_name", "first_name", "last_name") or "name" in key
+            or any(w == "ism" or w.startswith("ismi") for w in key.split("_")))
+
+
 def parse_fields(lead):
     """Forma maydonlari: ism, telefon, shahar, qachon; qolgani 'qo'shimcha'."""
     out = {"name": "", "phone": "", "city": "", "when_text": "", "extra": []}
@@ -189,7 +195,7 @@ def parse_fields(lead):
         is_phone = "phone" in key or "telefon" in key or ("raqam" in key and "pas" not in key)
         if is_phone and not out["phone"] and len(re.sub(r"\D", "", val)) >= 9:
             out["phone"] = norm_phone(val)
-        elif key in ("full_name", "first_name", "last_name") or "ism" in key.split("_") or "name" in key:
+        elif is_name(key):
             out["name"] = (out["name"] + " " + val).strip()
         elif "city" in key or "shahar" in key or "shahr" in key:
             out["city"] = val
@@ -228,6 +234,7 @@ class App:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
         self._add_columns()
+        self._fill_names()
         self.ads = None  # targetolog.Targetolog
         cfg.group_id = cfg.group_id or int(self.kv("group") or 0)
 
@@ -238,6 +245,20 @@ class App:
                            ("bounces", "INT DEFAULT 0"), ("persons", "INT")):
             if name not in have:
                 self.db.execute(f"ALTER TABLE leads ADD COLUMN {name} {kind}")
+
+    def _fill_names(self):
+        """Ismi tanilmay "qo'shimcha"ga tushib qolgan eski lidlarni to'g'rilaydi."""
+        for r in self.db.execute("SELECT id, extra FROM leads WHERE name='' AND extra<>''").fetchall():
+            name, rest = "", []
+            for part in r["extra"].split("; "):
+                key, sep, value = part.partition(": ")
+                if sep and not name and is_name(key):
+                    name = value.strip()
+                else:
+                    rest.append(part)
+            if name:
+                self.db.execute("UPDATE leads SET name=?, extra=?, dirty=1 WHERE id=?",
+                                (name, "; ".join(rest), r["id"]))
 
     # ---------- yordamchi ----------
     def q(self, sql, *args):
