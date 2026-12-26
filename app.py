@@ -473,14 +473,14 @@ class App:
                     return
 
     # ---------- bosqich o'zgarishi ----------
-    def set_stage(self, lead_id, actor, stage, note, next_at=None, reason=None, log_text=None):
+    def set_stage(self, lead_id, actor, stage, note, next_at=None, reason=None):
         now = self.clock()
         if stage == "rejected" and reason not in ("wrong", "mistake"):
             next_at = now + 30 * 86400  # 30 kundan keyin qayta ko'rish
         self.q("UPDATE leads SET stage=?, note=?, next_at=?, reason=?, reminded=0, escalated=0, tries=0, "
                "accepted=COALESCE(accepted,?), stage_since=?, dirty=1 WHERE id=?",
                stage, note, next_at, reason, now, now, lead_id)
-        self.event(lead_id, actor, stage, note if log_text is None else log_text)
+        self.event(lead_id, actor, stage, note)
         if self.ads:
             self.ads.on_stage(self.one("SELECT * FROM leads WHERE id=?", lead_id), stage)
 
@@ -595,7 +595,7 @@ class App:
             for r in self.q("SELECT text FROM events WHERE lead_id=? AND text LIKE 'voice:%' ORDER BY id", lid):
                 self.tg.call("sendVoice", chat_id=uid, voice=r["text"][6:], caption=f"Lid #{lid}")
             return ""
-        if lead["stage"] in CLOSED and action != "why":  # rad sababi ko'chirilgandan keyin tanlanadi
+        if lead["stage"] in CLOSED:
             return "Lid yopilgan."
         if action == "acc":
             self.accept(lid)
@@ -608,19 +608,13 @@ class App:
         if action == "st":
             stage = p[2]
             self.accept(lid)
-            if lead["stage"] != stage:  # kartochka darhol o'sha bo'limga o'tadi, xulosa keyin yoziladi
-                later = None
-                if stage in NEEDS_DATE:  # sana yozilmasa ham lid unutilmasin: ertaga 10:00
-                    later = (self.local() + timedelta(days=1)).replace(hour=10, minute=0, second=0).timestamp()
-                self.set_stage(lid, uid, stage, lead["note"], later, log_text="")
             self.q("INSERT OR REPLACE INTO pending VALUES(?,?,?,NULL,NULL,?)",
                    uid, lid, stage, "reason" if stage == "rejected" else "note")
             if stage == "rejected":
-                self.safe_send(uid, f"Lid #{lid} → {STAGES[stage]}. Rad sababini tanlang.",
+                self.safe_send(uid, f"Lid #{lid}: rad sababini tanlang.",
                                [[(v, f"why:{lid}:{k}")] for k, v in REASONS.items()])
             else:
-                self.safe_send(uid, f"Lid #{lid} → {STAGES[stage]}. Endi suhbat xulosasini yozing "
-                                    "yoki ovozli xabar yuboring. (/bekor)")
+                self.safe_send(uid, f"Lid #{lid}: suhbat xulosasini yozing yoki ovozli xabar yuboring. (/bekor)")
             return ""
         if action == "why":
             pend = self.one("SELECT * FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)

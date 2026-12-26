@@ -84,8 +84,7 @@ class Flow(unittest.TestCase):
         self.press(A, "acc:1")
         self.press(A, "st:1:willcome")
         self.msg(A, "Ertaga keladi, raqami +998 90 123 45 67")
-        self.assertEqual(self.lead()["stage"], "willcome")  # tugma bosilishi bilan ko'chadi
-        self.assertEqual(datetime.fromtimestamp(self.lead()["next_at"], TZ).hour, 10)
+        self.assertEqual(self.lead()["stage"], "new")  # sana berilmaguncha o'zgarmaydi
         self.msg(A, "nimadir")
         self.msg(A, "25.12 15:00")
         self.assertEqual(self.lead()["stage"], "willcome")
@@ -109,16 +108,6 @@ class Flow(unittest.TestCase):
         self.app.sync_group()
         self.assertEqual(len([1 for m, _ in self.tg.calls if m == "createForumTopic"]), made + 1)
         self.assertEqual(self.lead()["group_thread"], int(self.app.kv("topic:sent")))
-
-    def test_button_moves_card_at_once(self):
-        self.new_lead()
-        for stage in ("contacted", "rejected"):
-            self.press(A, f"st:1:{stage}")
-            self.app.sync_group()
-            self.assertEqual(self.lead()["group_thread"], int(self.app.kv("topic:" + stage)))
-        self.press(A, "why:1:price")  # yopiq bosqichda ham sabab yoziladi
-        self.msg(A, "qimmat")
-        self.assertEqual((self.lead()["reason"], self.lead()["note"]), ("price", "qimmat"))
 
     def test_stranger_cannot_touch(self):
         self.new_lead()

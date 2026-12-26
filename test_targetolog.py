@@ -236,7 +236,7 @@ class Ads(Base):
         self.press(A, f"st:{lead}:sold")
         self.msg(A, "to'ladi")
         self.msg(A, "nimadir")  # son emas
-        self.assertEqual(tuple(self.app.one("SELECT stage, profit FROM leads WHERE id=?", lead)), ("sold", None))  # darhol ko'chadi, pul keyin
+        self.assertEqual(self.app.one("SELECT stage FROM leads WHERE id=?", lead)["stage"], "new")
         self.msg(A, "2 250")
         self.msg(OWNER, "/xarajat 50 oylik")
         report = self.app.ads.roi(30)
