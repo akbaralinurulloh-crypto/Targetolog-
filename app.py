@@ -28,6 +28,7 @@ STAGES = {
     "new": "1. Yangi",
     "noanswer": "2. Javob bermadi",
     "contacted": "3. Bog'lanildi",
+    "sent": "3.1 Telegramdan ma'lumot yuborildi",
     "thinking": "4. O'ylayapti",
     "willcome": "5. Ofisga keladi",
     "came": "6. Ofisga keldi",
@@ -36,7 +37,7 @@ STAGES = {
     "rejected": "9. Rad va sifatsiz",
 }
 CLOSED = ("sold", "rejected")
-NEEDS_DATE = ("contacted", "thinking", "willcome", "came", "deposit")
+NEEDS_DATE = ("contacted", "sent", "thinking", "willcome", "came", "deposit")
 REASONS = {
     "price": "Qimmat",
     "date": "Sana to'g'ri kelmadi",
@@ -419,6 +420,7 @@ class App:
         rows = [] if lead["accepted"] else [[("✅ Qabul qildim", f"acc:{i}")]]
         rows += [[("📵 Javob bermadi", f"noans:{i}")],
                  [("📞 Bog'lanildi", f"st:{i}:contacted"), ("🤔 O'ylayapti", f"st:{i}:thinking")],
+                 [("📩 Telegramdan ma'lumot yuborildi", f"st:{i}:sent")],
                  [("🚶 Ofisga keladi", f"st:{i}:willcome")],
                  [("🏢 Ofisga keldi", f"st:{i}:came"), ("💵 Zaklad", f"st:{i}:deposit")],
                  [("🎉 Sotildi", f"st:{i}:sold"), ("❌ Rad", f"st:{i}:rejected")]]
@@ -435,8 +437,15 @@ class App:
         """O'zgargan kartochkalarni superguruhdagi bosqich mavzusiga joylaydi. Xato bo'lsa keyin qaytadi."""
         if not self.cfg.group_id or not self.kv("topic:new"):
             return
+        if any(not self.kv("topic:" + key) for key in STAGES):  # keyin qo'shilgan bosqich
+            try:
+                self.setup_topics()
+            except Exception as err:
+                log.warning("mavzu ochilmadi: %s", err)
         for lead in self.q("SELECT * FROM leads WHERE dirty=1 ORDER BY id LIMIT 10"):
-            thread = int(self.kv("topic:" + lead["stage"]))
+            thread = int(self.kv("topic:" + lead["stage"]) or 0)
+            if not thread:
+                continue  # mavzu ochilgach joylanadi
             try:
                 if lead["group_msg"] and lead["group_thread"] == thread:
                     try:

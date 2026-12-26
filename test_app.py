@@ -97,6 +97,18 @@ class Flow(unittest.TestCase):
         self.assertEqual(self.lead()["stage"], "sold")
         self.assertIn("video 2: 1 / 1 / 1", self.app.report())
 
+    def test_info_sent_stage_and_late_topic(self):
+        self.new_lead()
+        self.app.q("DELETE FROM kv WHERE k='topic:sent'")  # guruh oldin sozlangan, bosqich yangi
+        made = len([1 for m, _ in self.tg.calls if m == "createForumTopic"])
+        self.press(A, "st:1:sent")
+        self.msg(A, "narx va dastur yuborildi")
+        self.msg(A, "25.12 15:00")
+        self.assertEqual(self.lead()["stage"], "sent")
+        self.app.sync_group()
+        self.assertEqual(len([1 for m, _ in self.tg.calls if m == "createForumTopic"]), made + 1)
+        self.assertEqual(self.lead()["group_thread"], int(self.app.kv("topic:sent")))
+
     def test_stranger_cannot_touch(self):
         self.new_lead()
         self.press(B, "st:1:sold")
