@@ -67,6 +67,8 @@ class Config:
         self.poll_minutes = int(env.get("POLL_MINUTES", "5"))
         self.import_days = int(env.get("IMPORT_DAYS", "1"))
         self.port = int(env.get("PORT", "8080"))
+        domain = env.get("RAILWAY_PUBLIC_DOMAIN", "")
+        self.dash_url = env.get("DASHBOARD_URL") or (f"https://{domain}/dashboard" if domain else "")
         self.work_days = env.get("WORK_DAYS", "1234567")  # 1=dushanba ... 7=yakshanba
         self.ad_account = env.get("META_AD_ACCOUNT_ID", "")
         self.ads_token = env.get("META_ADS_TOKEN", "")
@@ -290,7 +292,8 @@ class App:
     def send(self, chat_id, text, buttons=None, **extra):
         if buttons:
             extra["reply_markup"] = {"inline_keyboard": [
-                [{"text": t, "callback_data": d} for t, d in row] for row in buttons]}
+                [{"text": t, "web_app": {"url": d}} if d.startswith("https://") else {"text": t, "callback_data": d}
+                 for t, d in row] for row in buttons]}
         return self.tg.call("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML", **extra)
 
     def safe_send(self, chat_id, text, buttons=None, **extra):
@@ -922,6 +925,9 @@ def make_server(app, port):
                 if cfg.verify_token and hmac.compare_digest(token.encode(), cfg.verify_token.encode()):
                     return self.reply(200, q.get("hub.challenge", [""])[0])
                 return self.reply(403, "no")
+            if url.path in ("/dashboard", "/api/dashboard"):
+                import dashboard
+                return dashboard.serve(app, self, url)
             self.reply(200)
 
         def do_POST(self):
@@ -995,10 +1001,10 @@ def main():
     app = App(cfg, Telegram(cfg.tg_token), Meta(cfg))
     if os.environ.get("TARGETOLOG") == "1":  # 3-bosqichdan boshlab yoqiladi
         attach_targetolog(app)
-    if cfg.app_secret:  # Meta webhook 2-bosqichda kerak bo'ladi
+    if cfg.app_secret or cfg.dash_url:  # boshqaruv paneli va (bo'lsa) Meta webhook
         server = make_server(app, cfg.port)
         threading.Thread(target=server.serve_forever, daemon=True).start()
-        log.info("webhook port %s", cfg.port)
+        log.info("veb server port %s", cfg.port)
     try:
         me = app.tg.call("getMe")
     except (RuntimeError, OSError) as e:

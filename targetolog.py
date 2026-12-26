@@ -162,7 +162,7 @@ class Targetolog:
             self.fetch_drive(text)
             return True
         cmd, _, arg = text.partition(" ")
-        handler = {"/menu": self.cmd_menu, "/videolar": self.cmd_videos, "/hisobot": self.cmd_report,
+        handler = {"/dashboard": self.cmd_dashboard, "/menu": self.cmd_menu, "/videolar": self.cmd_videos, "/hisobot": self.cmd_report,
                    "/byudjet": self.cmd_budget, "/narx": self.cmd_target, "/reklama": self.cmd_launch,
                    "/stop": self.cmd_stop, "/kreativlar": self.cmd_creatives, "/roi": self.cmd_roi,
                    "/xarajat": self.cmd_cost, "/tahlil": self.cmd_analyze,
@@ -260,10 +260,17 @@ class Targetolog:
 
     # ---------- telefon menyusi ----------
     def cmd_menu(self, arg):
+        panel = [[("🖥 Boshqaruv paneli", self.cfg.dash_url)]] if self.cfg.dash_url else []
         self.tell("<b>Boshqaruv</b>\nYangi kreativ: video yoki rasmni shu chatga yuboring.",
-                  [[("🎬 Videolar", "ad:menu:videos"), ("📊 ROI / ROMI", "ad:menu:roi")],
+                  panel + [[("🎬 Videolar", "ad:menu:videos"), ("📊 ROI / ROMI", "ad:menu:roi")],
                    [("📈 Kreativlar natijasi", "ad:menu:stats"), ("💰 Byudjet", "ad:menu:budget")],
                    [("🧠 Tahlil", "ad:menu:analyze"), ("⛔️ Hammasini to'xtatish", "ad:menu:stop")]])
+
+    def cmd_dashboard(self, arg):
+        if not self.cfg.dash_url:
+            return self.tell("Panel serverda ishlaydi, hozir server manzili yo'q.")
+        self.tell("To'liq tahlil: reklama, videolar, auditoriya, voronka, lidlar, pul.",
+                  [[("🖥 Boshqaruv panelini ochish", self.cfg.dash_url)]])
 
     def cmd_report(self, arg):
         from agent import REPORT
@@ -329,7 +336,7 @@ class Targetolog:
 
     def set_commands(self):
         """Telefondagi "Menu" tugmasi uchun buyruqlar ro'yxati."""
-        commands = [("menu", "Boshqaruv tugmalari"), ("hisobot", "AI targetolog hisoboti"), ("videolar", "Videolarni yoqish / o'chirish"),
+        commands = [("dashboard", "Boshqaruv paneli"), ("menu", "Boshqaruv tugmalari"), ("hisobot", "AI targetolog hisoboti"), ("videolar", "Videolarni yoqish / o'chirish"),
                     ("kreativlar", "Har videoning natijasi"), ("roi", "ROI va ROMI"), ("byudjet", "Kunlik byudjet"),
                     ("tahlil", "AI tahlil"), ("stop", "Hamma reklamani to'xtatish")]
         try:

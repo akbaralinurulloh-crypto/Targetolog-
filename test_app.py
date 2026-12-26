@@ -2,11 +2,14 @@ import hashlib
 import hmac
 import json
 import threading
+import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 
+import dashboard
 from app import App, Config, make_server, parse_fields
 
 TZ = timezone(timedelta(hours=5))
@@ -117,6 +120,27 @@ class Flow(unittest.TestCase):
         self.app.q("UPDATE leads SET name='', extra='ismingiz:: Vali; inbox_url: x'")  # eski yozuv
         self.app._fill_names()
         self.assertEqual((self.lead()["name"], self.lead()["extra"]), ("Vali", "inbox_url: x"))
+
+    def test_dashboard_auth_and_numbers(self):
+        def signed(uid, token="T", when=None):
+            data = {"auth_date": str(int(when or time.time())), "user": json.dumps({"id": uid})}
+            secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
+            line = "\n".join(f"{k}={v}" for k, v in sorted(data.items()))
+            data["hash"] = hmac.new(secret, line.encode(), hashlib.sha256).hexdigest()
+            return urllib.parse.urlencode(data)
+
+        self.assertTrue(dashboard.check_init_data(signed(OWNER), "T", OWNER))
+        for bad in (signed(A), signed(OWNER, "boshqa"), signed(OWNER, when=time.time() - 90000), "", "hash=1"):
+            self.assertFalse(dashboard.check_init_data(bad, "T", OWNER))
+        self.new_lead()
+        self.press(A, "st:1:sold")
+        self.msg(A, "to'ladi")
+        self.msg(A, "2 100")
+        data = dashboard.snapshot(self.app, "today")
+        self.assertEqual((data["crm"]["total"], data["money"]["sales"], data["money"]["commission"]), (1, 1, 100))
+        self.assertEqual([f["n"] for f in data["crm"]["funnel"]], [1] * 7)
+        self.assertIsNone(data["meta"])
+        json.dumps(data)
 
     def test_stranger_cannot_touch(self):
         self.new_lead()
