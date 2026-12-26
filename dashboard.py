@@ -12,6 +12,7 @@ import statistics
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 
 from app import CLOSED, REASONS, STAGES
@@ -25,7 +26,7 @@ RANK = {"contacted": 1, "sent": 2, "thinking": 2, "willcome": 3, "came": 4, "dep
 FUNNEL = ((0, "Lid tushdi"), (1, "Bog'lanildi"), (2, "Ma'lumot berildi"), (3, "Ofisga keladi"),
           (4, "Ofisga keldi"), (5, "Zaklad"), (6, "Sotildi"))
 CACHE_SECONDS = 600
-_cache, _lock = {}, threading.Lock()
+_cache, _locks, _guard = {}, {}, threading.Lock()
 
 
 def check_init_data(init_data, token, owner_id, now=None, max_age=86400):
@@ -134,19 +135,23 @@ def meta_data(app, since, until):
         found = rows(fields="spend", time_range={"since": day, "until": day})
         return float(found[0]["spend"]) if found else 0.0
 
-    part("total", lambda: metrics((rows() or [{}])[0]), metrics({}))
-    part("previous", lambda: metrics((rows(time_range=before) or [{}])[0]), metrics({}))
-    part("daily", lambda: split(["date_start"], time_increment="1"), [])
-    part("ads", ads, [])
-    part("age_gender", lambda: split(["age", "gender"], breakdowns="age,gender"), [])
-    part("region", lambda: split(["region"], breakdowns="region"), [])
-    part("placement", lambda: split(["publisher_platform", "platform_position"],
-                                    breakdowns="publisher_platform,platform_position"), [])
-    part("device", lambda: split(["impression_device"], breakdowns="impression_device"), [])
-    part("hourly", lambda: split(["hourly_stats_aggregated_by_advertiser_time_zone"],
-                                 breakdowns="hourly_stats_aggregated_by_advertiser_time_zone"), [])
-    part("campaigns", campaigns, [])
-    part("today_spend", today_spend, 0.0)
+    jobs = [
+        ("total", lambda: metrics((rows() or [{}])[0]), metrics({})),
+        ("previous", lambda: metrics((rows(time_range=before) or [{}])[0]), metrics({})),
+        ("daily", lambda: split(["date_start"], time_increment="1"), []),
+        ("ads", ads, []),
+        ("age_gender", lambda: split(["age", "gender"], breakdowns="age,gender"), []),
+        ("region", lambda: split(["region"], breakdowns="region"), []),
+        ("placement", lambda: split(["publisher_platform", "platform_position"],
+                                    breakdowns="publisher_platform,platform_position"), []),
+        ("device", lambda: split(["impression_device"], breakdowns="impression_device"), []),
+        ("hourly", lambda: split(["hourly_stats_aggregated_by_advertiser_time_zone"],
+                                 breakdowns="hourly_stats_aggregated_by_advertiser_time_zone"), []),
+        ("campaigns", campaigns, []),
+        ("today_spend", today_spend, 0.0),
+    ]
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        list(pool.map(lambda job: part(*job), jobs))
     out["errors"] = errors
     return out
 
@@ -155,7 +160,9 @@ def cached_meta(app, since, until):
     if not app.ads:
         return None
     key = (str(since), str(until))
-    with _lock:
+    with _guard:
+        lock = _locks.setdefault(key, threading.Lock())
+    with lock:  # bir davr ikki marta so'ralmasin, boshqa davrlar kutib qolmasin
         hit = _cache.get(key)
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
@@ -298,9 +305,10 @@ def advice(crm, meta, money, budget):
     return out
 
 
-def snapshot(app, key):
+def snapshot(app, key, fast=False):
+    """fast=True: faqat bot bazasi (darhol ko'rinadi), Meta keyingi so'rovda."""
     since, until = period(app, key)
-    meta = cached_meta(app, since, until)
+    meta = None if fast else cached_meta(app, since, until)
     crm = crm_data(app, since, until)
     money = money_data(app, crm, meta, since, until)
     budget = dict(daily=0.0, today=0.0, limit=app.cfg.max_budget)
@@ -308,7 +316,7 @@ def snapshot(app, key):
         budget.update(daily=sum(c["daily_budget"] for c in meta["campaigns"] if c["status"] == "ACTIVE"),
                       today=meta["today_spend"])
     return dict(generated=app.clock(), since=str(since), until=str(until), meta=meta, crm=crm, money=money,
-                budget=budget, advice=advice(crm, meta, money, budget))
+                budget=budget, advice=advice(crm, meta, money, budget), pending=bool(fast and app.ads))
 
 
 # ---------- HTTP ----------
@@ -335,9 +343,13 @@ def serve(app, handler, url):
     if not check_init_data(given, app.cfg.tg_token, app.cfg.owner_id):
         reply(handler, 403, b'{"error":"auth"}', "application/json")
         return True
-    key = urllib.parse.parse_qs(url.query).get("period", ["7"])[0]
+    query = urllib.parse.parse_qs(url.query)
+    key, fast = query.get("period", ["7"])[0], query.get("fast") == ["1"]
+    started = time.time()
     try:
-        body = json.dumps(snapshot(app, key), ensure_ascii=False).encode()
+        body = json.dumps(snapshot(app, key, fast), ensure_ascii=False).encode()
+        log.info("dashboard %s%s: %.1fs, %s KB", key[:10], " tez" if fast else "", time.time() - started,
+                 len(body) // 1024)
         reply(handler, 200, body, "application/json")
     except Exception:
         log.exception("dashboard")

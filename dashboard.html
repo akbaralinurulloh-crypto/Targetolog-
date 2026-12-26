@@ -73,6 +73,9 @@ input,select{font:inherit;color:var(--ink);background:var(--plane);border:1px so
 .filters{display:flex;gap:8px;margin-bottom:6px}.filters input{flex:1 1 0}.filters select{flex:0 1 44%}
 #tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:8px;padding:6px 9px;font-size:12px;white-space:pre;display:none}
 .empty{color:var(--ink2);padding:8px 0}
+.wait{grid-column:span 12;display:flex;gap:10px;align-items:center;color:var(--ink2);padding:6px 2px}
+.wait i{width:18px;height:18px;border-radius:50%;border:2px solid var(--grid);border-top-color:var(--s1);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 .note{color:var(--ink2);font-size:12px;margin-top:8px}
 </style>
 </head>
@@ -330,30 +333,42 @@ const VIEWS = {home, ads, videos, people, funnel, leads, money};
 function draw() {
   document.getElementById("periods").innerHTML = PERIODS.map(([k, l]) => `<button data-period="${k}" aria-pressed="${k === period}">${l}</button>`).join("");
   document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join("");
-  if (!data) return;
-  document.getElementById("main").innerHTML = VIEWS[tab]();
+  const wait = text => `<div class="wait"><i></i><span>${text}</span></div>`;
+  if (!data) { document.getElementById("main").innerHTML = wait("Ma'lumot yuklanmoqda…"); return; }
+  const needsMeta = data.pending && ["ads","videos","people"].includes(tab);
+  document.getElementById("main").innerHTML = (data.pending ? wait("Meta'dan reklama raqamlari olinmoqda, 10–20 soniya…") : "") + (needsMeta ? "" : VIEWS[tab]());
   const broken = data.meta && data.meta.errors.length ? ` · Meta'dan olinmadi: ${data.meta.errors.join(", ")}` : "";
   document.getElementById("when").textContent = `${day(data.since)} – ${day(data.until)} · yangilandi ${stampText(data.generated)}${broken}`;
   if (tab === "leads") drawList();
 }
-async function load() {
-  const mine = ++seq, main = document.getElementById("main"), when = document.getElementById("when");
-  draw();
-  when.textContent = "Yuklanmoqda…";
-  main.style.opacity = .5;
+async function fetchData(extra) {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
   try {
-    const r = await fetch("api/dashboard?period=" + period, {headers: {"X-Telegram-Init-Data": init}});
+    const r = await fetch("api/dashboard?period=" + period + extra, {headers: {"X-Telegram-Init-Data": init}, signal: stop.signal});
     if (!r.ok) throw new Error(r.status);
-    const fresh = await r.json();
+    return await r.json();
+  } finally { clearTimeout(timer); }
+}
+async function load() {
+  const mine = ++seq;
+  data = null; draw();
+  document.getElementById("when").textContent = "Yuklanmoqda…";
+  try {
+    const quick = await fetchData("&fast=1");
     if (mine !== seq) return;
-    data = fresh; draw();
+    data = quick; draw();
+    if (!quick.pending) return;
+    const full = await fetchData("");
+    if (mine !== seq) return;
+    data = full; draw();
   } catch (e) {
     if (mine !== seq) return;
-    data = null;
-    when.textContent = "";
-    main.innerHTML = card("Ochilmadi", `<div>${e.message === "403" ? "Panel faqat egasi uchun. Uni Telegramdagi bot tugmasidan oching." : "Server javob bermadi. Birozdan keyin qayta oching."}</div>`);
+    const why = e.message === "403" ? "Panel faqat egasi uchun. Uni Telegramdagi bot tugmasidan oching." : "Server javob bermadi.";
+    if (data) data.pending = false;
+    draw();
+    const main = document.getElementById("main");
+    main.innerHTML = card("Ochilmadi", `<div>${why}</div><button data-period="${period}" style="margin-top:10px">Qayta urinish</button>`) + (data ? main.innerHTML : "");
   }
-  main.style.opacity = 1;
 }
 const tip = document.getElementById("tip");
 function hover(e) {
