@@ -149,39 +149,6 @@ class Targetolog:
         self.last[key] = now
         return True
 
-    # ---------- kunlik qat'iy chegara ----------
-    def guard_day(self):
-        """Meta kunlik byudjetni 75% gacha oshirib sarflaydi. Bu yerda chegaraga yetganda hamma faol
-        kampaniya to'xtatiladi va ertasi kuni faqat shu to'xtatilganlari qayta yoqiladi."""
-        limit = self.num("budget") or self.cfg.day_limit
-        if not limit:
-            return
-        today = f"{self.app.local():%Y-%m-%d}"
-        held = json.loads(self.app.kv("held") or "null")
-        if held and held["day"] != today:
-            for one in list(held["ids"]):
-                self.api.post(one, status="ACTIVE")
-                held["ids"].remove(one)
-                self.app.kv("held", json.dumps(held))  # xato bo'lsa qolgani keyin yoqiladi
-            self.app.kv("held", "null")
-            self.tell("▶️ Yangi kun: reklama qayta yoqildi.")
-            held = None
-        rows = self.api.get(f"{self.api.account}/insights", fields="spend",
-                            time_range={"since": today, "until": today}).get("data", [])
-        spent = float(rows[0].get("spend", 0)) if rows else 0
-        if spent < limit - min(1.0, limit / 10):  # Meta raqami kechikadi: biroz oldinroq to'xtaydi
-            return
-        found = self.api.get(f"{self.api.account}/campaigns", fields="effective_status", limit="100")
-        active = [c["id"] for c in found.get("data", []) if c.get("effective_status") == "ACTIVE"]
-        if not active:
-            return
-        ids = list(dict.fromkeys((held or {}).get("ids", []) + active))
-        self.app.kv("held", json.dumps({"day": today, "ids": ids}))
-        for one in active:
-            self.api.post(one, status="PAUSED")
-        self.tell(f"⏸ Bugun {spent:.2f}$ sarflandi, chegara {limit:g}$. Reklama ertagacha to'xtatildi, "
-                  "yarim tundan keyin o'zi yoqiladi. Butunlay to'xtatish: /stop")
-
     # ---------- rahbar buyruqlari ----------
     def on_message(self, m):
         """Rahbarning reklama buyruqlari va kreativlari. Tushunsa True qaytaradi."""
@@ -285,7 +252,6 @@ class Targetolog:
         self.app.kv("launch_offer", 0)
         self.app.kv("raise_offer", "")
         self.app.kv("need_pause", 1)
-        self.app.kv("held", "null")  # /stop dan keyin ertaga o'zi yoqilmasin
         self.apply_pause()
         if self.app.kv("need_pause") == "1":
             self.tell("⚠️ Meta'da to'xtatib bo'lmadi, qayta urinaman. Ads Manager'da ham tekshiring!")
@@ -1094,8 +1060,6 @@ class Targetolog:
             self.deliver_copy()
             if self.cfg.dataset_id and self.every("capi", 300):
                 self.send_capi()
-            if (self.app.kv("campaign") or self.cfg.campaign_id) and self.every("guard", 300):
-                self.guard_day()
             if self.agent and self.every("report", 600):
                 self.agent.tick()
             if self.agent and self.every("watch", 3 * 3600):
@@ -1113,7 +1077,7 @@ class Targetolog:
             if now.hour >= self.cfg.rules_hour and self.app.kv("rules") != today and fresh and self.every("rules", 600):
                 self.daily_rules()
                 self.app.kv("rules", today)
-            if self.app.kv("held") in (None, "", "null") and self.every("sync", 120):
+            if self.every("sync", 120):
                 self.sync()
         except Exception as e:
             log.exception("targetolog")

@@ -84,7 +84,6 @@ class Config:
         self.age_min = int(env.get("AGE_MIN", "25"))
         self.age_max = int(env.get("AGE_MAX", "65"))
         self.max_budget = float(env.get("MAX_DAILY_BUDGET", "50"))
-        self.day_limit = float(env.get("DAY_SPEND_LIMIT", "15"))  # kunlik qat'iy chegara; /byudjet ustun
         self.retarget_share = min(max(float(env.get("RETARGET_SHARE", "0.2")), 0), 0.5)
         self.retarget_after = int(env.get("RETARGET_AFTER_LEADS", "50"))
         self.rules_hour = int(env.get("RULES_HOUR", "10"))
