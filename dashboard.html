@@ -567,6 +567,10 @@ function applyTheme() {
 
 /* ---------- boshqaruv ---------- */
 const VIEWS = {home, ads, videos, people, funnel, leads, money, settings};
+function whenText() {
+  const broken = data.meta && data.meta.errors.length ? " · Meta vaqtincha bermadi: " + data.meta.errors.join(", ") : "";
+  return `${day(data.since)} – ${day(data.until)} · yangilandi ${stampText(data.generated)}${broken}`;
+}
 function draw() {
   $id("periods").innerHTML = PERIODS.map(([k, l]) => `<button data-period="${k}" aria-pressed="${k === period}">${l}</button>`).join("");
   $id("tabs").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${k === tab}" title="${l}">${icon(k)}<span>${l}</span></button>`).join("");
@@ -576,8 +580,7 @@ function draw() {
   uid = 0;
   $id("main").innerHTML = (data && data.pending && tab !== "settings" ? wait("Meta'dan reklama raqamlari olinmoqda, bir necha soniya…") : "") + (waiting ? "" : VIEWS[tab]());
   if (data) {
-    const broken = data.meta && data.meta.errors.length ? " · Meta vaqtincha bermadi: " + data.meta.errors.join(", ") : "";
-    $id("when").textContent = `${day(data.since)} – ${day(data.until)} · yangilandi ${stampText(data.generated)}${broken}`;
+    $id("when").textContent = whenText();
     const known = data.meta && data.meta.campaigns.length, on = known && data.meta.campaigns.some(c => c.status === "ACTIVE");
     $id("status").className = "status" + (on ? "" : " off");
     $id("status").lastElementChild.textContent = !known ? "Reklama: —" : on ? "Reklama yoqiq" : "Reklama to'xtagan";
@@ -624,6 +627,32 @@ async function load(keep) {
     if (mine === seq) failed(e);
   }
 }
+/* Har 30 soniyada jim yangilash: faqat raqam o'zgargan bo'lsa qayta chiziladi. */
+const REFRESH_MS = 30000;
+const sameData = (a, b) => JSON.stringify({...a, generated:0}) === JSON.stringify({...b, generated:0});
+let refreshing = false;
+async function autoRefresh() {
+  if (refreshing || document.hidden || !data || data.pending || tab === "settings") return;
+  if (document.activeElement && document.activeElement.id === "stage") return;  // ro'yxat ochiq turganda buzilmasin
+  refreshing = true;
+  const mine = seq, asked = period;
+  try {
+    const next = await api(`api/dashboard?period=${asked}`);
+    if (mine !== seq || asked !== period) return;
+    const changed = !sameData(data, next);
+    data = next;
+    if (!changed) { $id("when").textContent = whenText(); return; }
+    const flipped = [...document.querySelectorAll(".chart[hidden]")].map(c => c.closest(".card").querySelector("h2").textContent);
+    const y = scrollY;
+    draw();
+    document.querySelectorAll("[data-flip]").forEach(b => { if (flipped.includes(b.closest(".card").querySelector("h2").textContent)) b.click(); });
+    scrollTo(0, y);
+  } catch (e) {
+    if (e.message === "403" && mine === seq) failed(e);  // boshqa xatoda keyingi safar uriniladi
+  } finally { refreshing = false; }
+}
+setInterval(autoRefresh, REFRESH_MS);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) autoRefresh(); });
 async function start() {
   if (code) {  // bir martalik havola: kodni kalitga almashtirib, manzildan olib tashlaymiz
     history.replaceState(null, "", location.pathname);
