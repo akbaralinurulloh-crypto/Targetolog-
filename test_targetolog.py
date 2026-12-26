@@ -426,6 +426,46 @@ class Watch(Brain):
         self.assertEqual(self.ads.posts[-1], (self.ad, {"status": "PAUSED"}))
 
 
+class DayLimit(Base):
+    def setUp(self):
+        super().setUp()
+        self.app.kv("budget", 15)
+        self.spent, old = "21", self.ads.get
+
+        def get(path, token=None, **params):
+            if path.endswith("/insights"):
+                return {"data": [{"spend": self.spent}]}
+            if path.endswith("/campaigns"):
+                return {"data": [{"id": "c1", "effective_status": "ACTIVE"}, {"id": "c2", "effective_status": "PAUSED"}]}
+            return old(path, token, **params)
+
+        self.ads.get = get
+
+    def test_pauses_at_limit_and_resumes_next_day_only_its_own(self):
+        self.spent = "13"
+        self.app.ads.guard_day()
+        self.assertEqual(self.ads.posts, [])
+        self.spent = "14.2"
+        self.app.ads.guard_day()
+        self.assertEqual(self.ads.posts, [("c1", {"status": "PAUSED"})])
+        self.spent = "0"
+        now = self.app.clock()
+        self.app.clock = lambda: now + 86400
+        self.app.ads.guard_day()
+        self.assertEqual(self.ads.posts[-1], ("c1", {"status": "ACTIVE"}))
+        self.assertEqual(len(self.ads.posts), 2)
+
+    def test_stop_cancels_auto_resume(self):
+        self.app.ads.guard_day()
+        self.app.ads.cmd_stop("")
+        before = len(self.ads.posts)
+        now = self.app.clock()
+        self.app.clock = lambda: now + 86400
+        self.spent = "0"
+        self.app.ads.guard_day()
+        self.assertEqual(len(self.ads.posts), before)
+
+
 class Fixes(Flow):
     def owner(self, word):
         return [t for t in self.tg.texts(OWNER) if word in t and "Hisobot" not in t]
