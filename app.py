@@ -786,6 +786,14 @@ class App:
         if not p or p["step"] == "reason":
             self.safe_send(uid, "Avval lid kartochkasidagi tugmani bosing.")
             return
+        # Sana yoki son o'rniga gap yozilsa, rahbarning gapi AI yordamchiga boradi: yarim qolgan lid uni yutmasin.
+        if (p["step"] in ("date", "money") and uid == self.cfg.owner_id and re.search(r"[^\W\d_]{4,}", text)
+                and self.ads and self.ads.agent):
+            self.ads.agent.ask(text)
+            what = "keyingi aloqa sanasi (<code>28.12 14:00</code>)" if p["step"] == "date" else \
+                "kishi soni va komissiya (<code>2 70</code>)"
+            self.safe_send(uid, f"Eslatma: lid #{p['lead_id']} uchun {what} hali yozilmagan. Kerak bo'lmasa /bekor")
+            return
         lead = self.one("SELECT * FROM leads WHERE id=?", p["lead_id"])
         if lead["operator_id"] != uid and uid != self.cfg.owner_id:
             self.q("DELETE FROM pending WHERE tg_id=?", uid)
@@ -812,7 +820,8 @@ class App:
         else:
             note, next_at = p["note"], self.parse_when(text)
             if not next_at:
-                self.safe_send(uid, "Sana tushunarsiz yoki o'tib ketgan. Masalan: <code>28.12 14:00</code>")
+                self.safe_send(uid, f"Lid #{p['lead_id']}: sana tushunarsiz yoki o'tib ketgan. Masalan: <code>28.12 14:00</code>. "
+                               "Bekor qilish: /bekor")
                 return
         self.set_stage(p["lead_id"], uid, p["stage"], note, next_at, p["reason"])
         self.q("DELETE FROM pending WHERE tg_id=?", uid)

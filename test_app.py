@@ -69,6 +69,15 @@ class Flow(unittest.TestCase):
     def press(self, uid, data):
         self.app.handle_update({"callback_query": {"id": "c", "from": {"id": uid}, "data": data}})
 
+    def test_owner_sentence_is_not_swallowed_by_a_pending_date(self):
+        asked = []
+        self.app.ads = type("Ads", (), {"agent": type("Bot", (), {"ask": lambda _, t: asked.append(t)})()})()
+        self.app.q("INSERT INTO pending VALUES(?,?,?,NULL,NULL,?)", OWNER, 1, "contacted", "date")
+        self.app.handle_text(OWNER, "budjetni 10$ qil")
+        self.assertEqual(asked, ["budjetni 10$ qil"])
+        self.assertIn("/bekor", self.tg.texts(OWNER)[-1])
+        self.assertEqual(self.app.one("SELECT step FROM pending WHERE tg_id=?", OWNER)["step"], "date")
+
     def lead(self, i=1):
         return self.app.one("SELECT * FROM leads WHERE id=?", i)
 
