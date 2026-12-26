@@ -147,7 +147,7 @@ class Flow(unittest.TestCase):
         self.assertEqual(dashboard.sign_in(self.app, "x")[0], 409)
         self.assertFalse(dashboard.set_password(self.app, "qisqa"))
         self.assertTrue(dashboard.set_password(self.app, "uzun-parol-1"))
-        status, answer = dashboard.sign_in(self.app, "uzun-parol-1")
+        status, answer = dashboard.sign_in(self.app, " uzun-parol-1 ")
         self.assertEqual(status, 200)
         header = "Bearer " + answer["token"]
         self.assertTrue(dashboard.check_session(self.app, header))

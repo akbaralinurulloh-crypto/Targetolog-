@@ -85,7 +85,7 @@ def sign_in(app, password):
             fails, since = 0, now
         if fails >= TRIES:
             return 429, {"error": "locked"}
-        if not hmac.compare_digest(password_hash(str(password), salt), good):
+        if not hmac.compare_digest(password_hash(str(password).strip(), salt), good):
             app.kv("dash_fails", f"{fails + 1}:{since}")
             return 403, {"error": "auth"}
         app.kv("dash_fails", "0:0")

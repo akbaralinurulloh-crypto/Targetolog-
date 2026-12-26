@@ -616,8 +616,9 @@ function loginScreen(message) {
   data = null;
   $id("app").classList.add("locked");
   $id("when").textContent = "";
-  $id("main").innerHTML = card("Panelga kirish", `<form class="login" id="login"><input type="password" id="password" name="password" placeholder="Parol" autocomplete="current-password" required><button type="submit">Kirish</button><div class="sub down">${message || ""}</div><div class="sub">Parolni botga <b>/parol yangiparol</b> deb yozib qo'yasiz. Bir marta kirsangiz, shu qurilma eslab qoladi.</div></form>`);
+  $id("main").innerHTML = card("Panelga kirish", `<form class="login" id="login"><input type="password" id="password" name="password" placeholder="Parol" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required><label class="sub"><input type="checkbox" id="show" style="width:auto;margin-right:6px">Parolni ko'rsatish</label><button type="submit">Kirish</button><div class="sub down">${message || ""}</div><div class="sub">Parolni botga <b>/parol yangiparol</b> deb yozib qo'yasiz. Bir marta kirsangiz, shu qurilma eslab qoladi.</div></form>`);
 }
+document.addEventListener("change", e => { if (e.target.id === "show") $id("password").type = e.target.checked ? "text" : "password"; });
 document.addEventListener("submit", async e => {
   if (e.target.id !== "login") return;
   e.preventDefault();
