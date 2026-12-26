@@ -248,6 +248,8 @@ class App:
 
     def _fill_names(self):
         """Ismi tanilmay "qo'shimcha"ga tushib qolgan eski lidlarni to'g'rilaydi."""
+        if not {"name", "extra"} <= {r["name"] for r in self.db.execute("PRAGMA table_info(leads)")}:
+            return
         for r in self.db.execute("SELECT id, extra FROM leads WHERE name='' AND extra<>''").fetchall():
             name, rest = "", []
             for part in r["extra"].split("; "):
