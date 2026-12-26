@@ -957,6 +957,9 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     cfg = Config(os.environ)
     if not cfg.tg_token or not cfg.owner_id:
+        if os.environ.get("RAILWAY_ENVIRONMENT"):  # server yiqilmasin: diskka fayl ko'chirish mumkin bo'lsin
+            log.warning("TG_BOT_TOKEN va OWNER_ID hali qo'yilmagan, kutyapman")
+            threading.Event().wait()
         raise SystemExit("TG_BOT_TOKEN va OWNER_ID kerak (README.md ni o'qing)")
     app = App(cfg, Telegram(cfg.tg_token), Meta(cfg))
     if os.environ.get("TARGETOLOG") == "1":  # 3-bosqichdan boshlab yoqiladi
