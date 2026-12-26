@@ -43,7 +43,7 @@ svg{display:block}
 .app.narrow-side{grid-template-columns:72px minmax(0,1fr)}
 aside{background:var(--side);border-right:1px solid var(--ring);display:flex;flex-direction:column;gap:14px;padding:16px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .brand{display:flex;gap:10px;align-items:center;padding:0 4px}
-.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:none}
+.logo{width:36px;height:36px;border-radius:11px;flex:none}
 .brand b{display:block;font-size:15px;letter-spacing:.02em}
 .brand span,.cap{color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
 nav{display:flex;flex-direction:column;gap:3px}
@@ -171,7 +171,7 @@ input[type=range]{width:min(320px,100%);accent-color:var(--accent)}
 <canvas class="fx" id="front"></canvas>
 <div class="app" id="app">
   <aside>
-    <div class="brand"><div class="logo">🕋</div><div><b>UMRA ADS OS</b><span>Muhtasham travel</span></div></div>
+    <div class="brand"><img class="logo" src="/icon-192.png" alt=""><div><b>UMRA ADS OS</b><span>Muhtasham travel</span></div></div>
     <div class="cap">Bo'limlar</div>
     <nav id="tabs"></nav>
     <div class="season" id="season" data-tab="settings"></div>
