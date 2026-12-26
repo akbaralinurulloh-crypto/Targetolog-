@@ -142,6 +142,18 @@ class Flow(unittest.TestCase):
         self.assertIsNone(data["meta"])
         json.dumps(data)
 
+    def test_browser_link_is_single_use_and_revocable(self):
+        self.app.cfg.tg_token = "T"
+        code = dashboard.login_code(self.app)
+        self.assertIsNone(dashboard.exchange(self.app, "boshqa"))
+        token = dashboard.exchange(self.app, code)
+        self.assertTrue(dashboard.check_session(self.app, "Bearer " + token))
+        self.assertIsNone(dashboard.exchange(self.app, code))  # ikkinchi marta ishlamaydi
+        for bad in ("", "Bearer x.y.z", "Bearer " + token[:-1] + ("0" if token[-1] != "0" else "1")):
+            self.assertFalse(dashboard.check_session(self.app, bad))
+        dashboard.logout_all(self.app)
+        self.assertFalse(dashboard.check_session(self.app, "Bearer " + token))
+
     def test_stranger_cannot_touch(self):
         self.new_lead()
         self.press(B, "st:1:sold")

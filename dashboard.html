@@ -3,102 +3,204 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Umra — boshqaruv paneli</title>
+<meta name="referrer" content="no-referrer">
+<title>Umra Ads OS — boshqaruv paneli</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{color-scheme:light;--plane:#f4f5f7;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;--ring:rgba(11,11,11,.09);
---s1:#257de0;--s2:#f47230;--s3:#00b894;--good:#0aac23;--warning:#fbb315;--serious:#f18a59;--critical:#dc3c3d;--up:#006c10;--down:#b92c2d;--wash:rgba(37,125,224,.10)}
-:root[data-theme=dark]{color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--ring:rgba(255,255,255,.10);
---s1:#338ced;--s2:#e76624;--s3:#00a888;--up:#53c556;--down:#eb6263;--wash:rgba(51,140,237,.18)}
+:root{color-scheme:dark;--plane:#0b1018;--bg1:#12333b;--bg2:#1b1840;--panel:rgba(22,28,40,.82);--panel2:rgba(34,42,58,.75);--side:rgba(17,22,32,.93);
+--ink:#eef1f6;--ink2:#98a2b3;--grid:rgba(255,255,255,.08);--ring:rgba(255,255,255,.09);--glow:rgba(75,160,255,.16);
+--accent:#38a3f5;--accent2:#8b6cf0;--s1:#338ced;--s2:#e76624;--s3:#00a888;--good:#22c55e;--warning:#fbb315;--serious:#f18a59;--critical:#ef5350;--up:#53c556;--down:#ff7b72}
+:root[data-theme=yorug]{color-scheme:light;--plane:#eef1f6;--bg1:#dbeafe;--bg2:#ede9fe;--panel:rgba(255,255,255,.92);--panel2:rgba(241,244,249,.95);--side:rgba(255,255,255,.96);
+--ink:#161b26;--ink2:#5b6577;--grid:rgba(15,23,42,.09);--ring:rgba(15,23,42,.10);--glow:rgba(37,125,224,.14);--accent:#257de0;--accent2:#6a4ce2;--s1:#257de0;--s2:#f47230;--s3:#00b894;--up:#006c10;--down:#b92c2d}
+:root[data-theme=kuz]{--plane:#130c07;--bg1:#4a2408;--bg2:#2a1206;--panel:rgba(40,27,17,.82);--panel2:rgba(62,41,24,.72);--side:rgba(30,20,13,.94);
+--ink:#fbf1e6;--ink2:#c3a98f;--grid:rgba(255,200,140,.10);--ring:rgba(255,178,102,.16);--glow:rgba(255,140,40,.20);--accent:#f59423;--accent2:#e8542c}
+:root[data-theme=qish]{--plane:#0a1220;--bg1:#163a5c;--bg2:#101c3a;--panel:rgba(19,35,56,.82);--panel2:rgba(35,60,90,.70);--side:rgba(14,26,44,.94);
+--ink:#eef7ff;--ink2:#9fbbd8;--grid:rgba(180,220,255,.11);--ring:rgba(160,212,255,.20);--glow:rgba(110,200,255,.22);--accent:#5cc4f5;--accent2:#8fa6ff}
+:root[data-theme=bahor]{--plane:#07140f;--bg1:#0f3d29;--bg2:#2a1530;--panel:rgba(16,38,30,.82);--panel2:rgba(30,62,48,.70);--side:rgba(11,29,23,.94);
+--ink:#eefbf3;--ink2:#9fc4b0;--grid:rgba(170,255,205,.10);--ring:rgba(140,240,190,.16);--glow:rgba(70,230,150,.18);--accent:#35d588;--accent2:#f27ea9}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--plane);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
-header{position:sticky;top:0;z-index:5;background:var(--plane);border-bottom:1px solid var(--ring);padding:10px 12px 0}
-.wrap{max-width:1180px;margin:0 auto}
-h1{font-size:17px;font-weight:700}
-.sub{color:var(--ink2);font-size:12px}
-.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 0}
-.row::-webkit-scrollbar{display:none}
-button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--ring);border-radius:999px;padding:6px 13px;white-space:nowrap;cursor:pointer}
-button[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#fff;font-weight:600}
-.tabs button{border-radius:0;border:0;border-bottom:2px solid transparent;background:none;color:var(--ink2);padding:6px 10px 8px}
-.tabs button[aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--s1)}
-.tabs{padding:0}
-main{padding:12px;display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr));align-items:start}
-.card{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:14px;grid-column:span 12;min-width:0}
-@media(min-width:820px){.half{grid-column:span 6}}
-.card h2{font-size:14px;font-weight:650}
-.card .head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:10px}
-.card .head button{font-size:12px;padding:3px 10px;color:var(--ink2)}
-.tiles{grid-column:span 12;display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}
-.tile{background:var(--surface);border:1px solid var(--ring);border-radius:14px;padding:11px 12px}
-.tile .k{color:var(--ink2);font-size:12px}
-.tile .v{font-size:24px;font-weight:700;letter-spacing:-.02em;margin-top:2px}
-.tile .d{font-size:12px;color:var(--ink2)}
+html{background:var(--plane)}
+body{min-height:100vh;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;
+background:radial-gradient(1100px 700px at 8% -10%,var(--bg1),transparent 70%),radial-gradient(1000px 800px at 105% 108%,var(--bg2),transparent 70%),var(--plane);background-attachment:fixed}
+canvas.fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none}
+#back{z-index:0}#front{z-index:6;opacity:.55}
+button,input,select{font:inherit;color:var(--ink)}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--ring);border-radius:10px;padding:7px 12px}
+button:hover{border-color:var(--accent)}
+a{color:var(--accent);text-decoration:none}
+svg{display:block}
+[hidden]{display:none!important}
+.ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{position:relative;z-index:1;display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.app.narrow-side{grid-template-columns:72px minmax(0,1fr)}
+aside{background:var(--side);border-right:1px solid var(--ring);display:flex;flex-direction:column;gap:14px;padding:16px 12px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:0 4px}
+.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:19px;background:linear-gradient(135deg,var(--accent),var(--accent2));flex:none}
+.brand b{display:block;font-size:15px;letter-spacing:.02em}
+.brand span,.cap{color:var(--ink2);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+nav{display:flex;flex-direction:column;gap:3px}
+nav button{display:flex;gap:11px;align-items:center;background:none;border:1px solid transparent;color:var(--ink2);text-align:left;padding:9px 11px}
+nav button[aria-pressed=true]{background:var(--panel2);color:var(--ink);border-color:var(--ring);box-shadow:inset 3px 0 0 var(--accent)}
+.season{margin-top:auto;background:var(--panel2);border:1px solid var(--ring);border-radius:13px;padding:11px;display:flex;gap:10px;align-items:center;cursor:pointer}
+.season i{font-style:normal;font-size:22px}
+.narrow-side .brand div,.narrow-side nav span,.narrow-side .season div,.narrow-side .cap{display:none}
+.col{min-width:0;display:flex;flex-direction:column}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;border-bottom:1px solid var(--ring);background:var(--side);position:sticky;top:0;z-index:5}
+.search{flex:1 1 130px;min-width:130px;max-width:340px;display:flex;gap:8px;align-items:center;background:var(--panel2);border:1px solid var(--ring);border-radius:10px;padding:0 10px;color:var(--ink2)}
+.search input{flex:1;background:none;border:0;outline:0;padding:8px 0;min-width:0}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--ring);border-radius:10px;padding:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;color:var(--ink2);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent);color:#06101c;font-weight:650}
+.spacer{flex:1}
+.status{display:flex;gap:7px;align-items:center;border:1px solid var(--ring);border-radius:10px;padding:6px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+.status.off i{background:var(--ink2);box-shadow:none}
+.icon-btn{padding:7px;display:grid;place-items:center}
+#when{color:var(--ink2);font-size:12px;padding:10px 18px 0}
+main{padding:12px 18px 40px;display:grid;gap:14px;grid-template-columns:repeat(12,minmax(0,1fr));align-items:stretch;align-content:start}
+.card,.kpi{position:relative;background:var(--panel);border:1px solid var(--ring);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.20),inset 0 1px 0 rgba(255,255,255,.04);min-width:0}
+.card{grid-column:span 12;padding:16px}
+.w8{grid-column:span 8}.w6{grid-column:span 6}.w4{grid-column:span 4}
+.kpi{grid-column:span 3;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;transition:transform .2s,box-shadow .2s}
+.kpi:hover{transform:translateY(-2px);box-shadow:0 10px 34px var(--glow)}
+.kpi .k{color:var(--ink2);font-size:12.5px;grid-column:1/-1}
+.kpi .v{font-size:29px;font-weight:750;letter-spacing:-.02em;line-height:1.1;white-space:nowrap}
+.kpi .d{font-size:12px;color:var(--ink2);margin-top:4px}
 .up{color:var(--up)!important}.down{color:var(--down)!important}
-.meter{height:10px;border-radius:6px;background:var(--wash);overflow:hidden;margin:8px 0 4px}
-.meter i{display:block;height:100%;background:var(--s1);border-radius:6px}
-ul.advice{list-style:none;display:grid;gap:8px}
-ul.advice li{display:flex;gap:9px;align-items:flex-start}
-.dot{flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;color:#fff;margin-top:1px}
-svg{display:block;width:100%;overflow:visible}
+.tiles{grid-column:span 12;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.tiles .kpi{grid-column:auto;grid-template-columns:minmax(0,1fr)}
+.tiles .kpi .v{font-size:23px}
+[data-theme=qish] .card::before,[data-theme=qish] .kpi::before{content:"";position:absolute;left:12px;right:12px;top:-3px;height:7px;pointer-events:none;border-radius:8px 8px 3px 3px;
+background:radial-gradient(11px 6px at 50% 0,#eef8ff 70%,transparent 72%) 0 3px/23px 7px repeat-x,linear-gradient(#eef8ff,#cfe6fa) top/100% 4px no-repeat;opacity:.85}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-bottom:12px;flex-wrap:wrap}
+h2{font-size:15px;font-weight:650}
+.sub{color:var(--ink2);font-size:12px}
+.note{color:var(--ink2);font-size:12px;margin-top:10px}
+svg.plot{width:100%;overflow:visible}
 svg text{fill:var(--ink2);font-size:11px}
-.hit{fill:transparent;cursor:pointer}
-.hit:hover{fill:var(--wash)}
-.bars{display:grid;gap:7px}
-.bar{display:grid;grid-template-columns:minmax(74px,32%) 1fr auto;gap:8px;align-items:center}
+.hit{fill:transparent;cursor:pointer}.hit:hover{fill:var(--grid)}
+.bars{display:grid;gap:9px}
+.bar{display:grid;grid-template-columns:minmax(80px,30%) 1fr auto;gap:10px;align-items:center}
 .bar .l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar .t{height:14px}
-.bar .t i{display:block;height:100%;background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}
+.bar .t{height:12px;background:var(--grid);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:6px;min-width:2px}
 .bar .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .bar .n small{color:var(--ink2);margin-left:5px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
-th{color:var(--ink2);font-weight:500;font-size:12px}
-th:first-child,td:first-child{text-align:left;white-space:normal;min-width:130px}
+th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--grid);white-space:nowrap;font-variant-numeric:tabular-nums}
+th{color:var(--ink2);font-weight:500;font-size:12px;background:var(--panel2)}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+td svg{margin-left:auto}
+tbody tr:hover{background:var(--grid)}
+.pill{display:inline-flex;gap:5px;align-items:center;font-size:11.5px;border:1px solid var(--ring);border-radius:99px;padding:2px 9px;color:var(--ink2);white-space:nowrap}
+.pill.on{color:var(--up);border-color:var(--up)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin-bottom:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
-.video{display:grid;gap:10px}
-.video .top{display:flex;gap:10px;align-items:center}
-.video img{width:56px;height:56px;border-radius:10px;object-fit:cover;background:var(--wash);flex:none}
-.pill{display:inline-block;font-size:11px;border:1px solid var(--ring);border-radius:99px;padding:1px 8px;color:var(--ink2)}
-.stats{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
-.stats div{background:var(--plane);border-radius:9px;padding:6px 8px}
-.stats b{display:block;font-size:15px}
-.stats span{color:var(--ink2);font-size:11px}
-.lead{border-bottom:1px solid var(--grid);padding:9px 0;display:grid;gap:3px}
+.alerts{list-style:none;display:grid}
+.alerts li{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--grid)}
+.alerts .dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;border:1.6px solid}
+.ring{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.ring b{font-size:24px;display:block}
+.flow{position:relative;border-radius:13px;overflow:hidden;border:1px solid var(--ring);height:300px}
+.flow canvas{position:absolute;inset:0;width:100%;height:100%}
+.nodes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:0 8px;gap:6px}
+.node{justify-self:center;text-align:center;background:var(--side);border:1px solid var(--ring);border-radius:14px;padding:9px 6px;width:100%;max-width:118px;box-shadow:0 0 22px var(--glow)}
+.node:nth-child(odd){transform:translateY(-38px)}.node:nth-child(even){transform:translateY(38px)}
+.node b{display:block;font-size:19px}.node span{color:var(--ink2);font-size:11px;display:block;line-height:1.25}
+.node em{font-style:normal;font-size:11px;color:var(--accent)}
+.video{display:flex;gap:11px;align-items:center;margin-bottom:12px}
+.video img{width:58px;height:58px;border-radius:12px;object-fit:cover;background:var(--panel2);flex:none}
+.stats{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));margin-bottom:12px}
+.stats div{background:var(--panel2);border-radius:11px;padding:7px 9px}
+.stats b{display:block;font-size:16px}.stats span{color:var(--ink2);font-size:11px}
+.leads{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.lead{background:var(--panel2);border:1px solid var(--ring);border-radius:13px;padding:11px 13px;display:grid;gap:4px;align-content:start}
 .lead .a{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-a{color:var(--s1);text-decoration:none}
-input,select{font:inherit;color:var(--ink);background:var(--plane);border:1px solid var(--ring);border-radius:10px;padding:8px 10px;min-width:0}
-.filters{display:flex;gap:8px;margin-bottom:6px}.filters input{flex:1 1 0}.filters select{flex:0 1 44%}
-#tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--surface);border-radius:8px;padding:6px 9px;font-size:12px;white-space:pre;display:none}
-.empty{color:var(--ink2);padding:8px 0}
-.wait{grid-column:span 12;display:flex;gap:10px;align-items:center;color:var(--ink2);padding:6px 2px}
-.wait i{width:18px;height:18px;border-radius:50%;border:2px solid var(--grid);border-top-color:var(--s1);animation:spin .8s linear infinite;flex:none}
+select{background:var(--panel2);border:1px solid var(--ring);border-radius:10px;padding:8px 10px}
+option{background:var(--plane);color:var(--ink)}
+.themes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.themes button{display:grid;gap:8px;text-align:left;padding:12px}
+.themes button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.themes i{display:grid;place-items:center;height:70px;border-radius:9px;font-style:normal;font-size:30px}
+input[type=range]{width:min(320px,100%);accent-color:var(--accent)}
+.wait{grid-column:span 12;display:flex;gap:10px;align-items:center;color:var(--ink2)}
+.wait i{width:18px;height:18px;border-radius:50%;border:2px solid var(--grid);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-.note{color:var(--ink2);font-size:12px;margin-top:8px}
+.empty{color:var(--ink2);padding:10px 0}
+#tip{position:fixed;z-index:20;pointer-events:none;background:var(--side);color:var(--ink);border:1px solid var(--accent);border-radius:9px;padding:7px 10px;font-size:12px;white-space:pre;display:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+@media(max-width:1250px){.kpi{grid-column:span 6}.w8,.w4{grid-column:span 12}}
+@media(max-width:860px){
+ .app,.app.narrow-side{grid-template-columns:minmax(0,1fr)}
+ aside{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px 4px;z-index:7;border-right:0;border-top:1px solid var(--ring)}
+ aside .brand,aside .season,aside .cap{display:none}
+ aside nav{flex-direction:row;gap:0;width:100%;justify-content:space-between}
+ aside nav button,.narrow-side aside nav button{flex:1;min-width:0;flex-direction:column;gap:2px;font-size:9.5px;padding:5px 0;overflow:hidden}
+ aside nav button[aria-pressed=true]{box-shadow:inset 0 3px 0 var(--accent)}
+ .narrow-side nav span{display:block}
+ header{position:static;padding:10px 12px}
+ .search{max-width:none;order:5;flex-basis:100%}
+ #collapse{display:none}
+ main{padding:10px 12px 90px;gap:10px}
+ .w8,.w6,.w4{grid-column:span 12}
+ .kpi{grid-column:span 6;grid-template-columns:minmax(0,1fr)}.kpi .v{font-size:23px}.kpi svg{max-width:100%}
+ .flow{height:420px}.nodes{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}.node:nth-child(n){transform:none}
+}
 </style>
 </head>
 <body>
-<header><div class="wrap">
-  <h1>Umra — boshqaruv paneli</h1>
-  <div class="sub" id="when">Yuklanmoqda…</div>
-  <div class="row" id="periods"></div>
-  <nav class="row tabs" id="tabs"></nav>
-</div></header>
-<main class="wrap" id="main"></main>
+<canvas class="fx" id="back"></canvas>
+<canvas class="fx" id="front"></canvas>
+<div class="app" id="app">
+  <aside>
+    <div class="brand"><div class="logo">🕋</div><div><b>UMRA ADS OS</b><span>Muhtasham travel</span></div></div>
+    <div class="cap">Bo'limlar</div>
+    <nav id="tabs"></nav>
+    <div class="season" id="season" data-tab="settings"></div>
+  </aside>
+  <div class="col">
+    <header>
+      <button class="icon-btn" id="collapse" title="Menyuni yig'ish"></button>
+      <label class="search" id="searchbox"><input id="find" placeholder="Lid qidirish: ism, telefon, video" autocomplete="off"></label>
+      <div class="seg" id="periods"></div>
+      <div class="spacer"></div>
+      <div class="status off" id="status"><i></i><span>…</span></div>
+      <button class="icon-btn" id="refresh" title="Yangilash"></button>
+      <button class="icon-btn" id="full" title="To'liq ekran"></button>
+    </header>
+    <div id="when">Yuklanmoqda…</div>
+    <main id="main"></main>
+  </div>
+</div>
 <div id="tip"></div>
 <script>
 "use strict";
+const $id = id => document.getElementById(id);
 const tg = window.Telegram && window.Telegram.WebApp;
-const init = (tg && tg.initData) || new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "";
+const hash = new URLSearchParams(location.hash.slice(1));
+const init = (tg && tg.initData) || hash.get("tgWebAppData") || "";
+const code = hash.get("code");
 if (tg) { tg.ready(); tg.expand(); }
-const dark = (tg && tg.initData && tg.colorScheme) ? tg.colorScheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-document.documentElement.dataset.theme = dark ? "dark" : "light";
 
 const PERIODS = [["today","Bugun"],["yesterday","Kecha"],["7","7 kun"],["30","30 kun"],["180","6 oy"]];
-const TABS = [["home","Umumiy"],["ads","Reklama"],["videos","Videolar"],["people","Auditoriya"],["funnel","Voronka"],["leads","Lidlar"],["money","Pul"]];
-let period = "7", tab = "home", data = null, seq = 0;
+const ICONS = {
+  home:"M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  ads:"M3 17l5-6 4 3 5-8 4 5M3 21h18",
+  videos:"M4 5h16v14H4zM10 9l5 3-5 3z",
+  people:"M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.2 3.2 0 010 6M18.5 14.8c1.8.8 2.8 2.6 3 5.2",
+  funnel:"M3 4h18l-7 8v7l-4 2v-9z",
+  leads:"M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
+  money:"M12 3v18M16.5 7c-1-1.3-2.6-2-4.5-2-2.5 0-4 1.3-4 3.2 0 4.3 8.5 2.3 8.5 6.9 0 1.9-1.8 3.4-4.5 3.4-2.1 0-3.8-.8-4.8-2.3",
+  settings:"M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM12 2v3M12 19v3M4.9 4.9L7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
+  menu:"M4 6h16M4 12h16M4 18h16", refresh:"M20 11a8 8 0 10-.8 4.5M20 4v7h-7", full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", search:"M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"};
+const icon = n => `<svg class="ico" viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
+const TABS = [["home","Umumiy"],["ads","Reklama"],["videos","Videolar"],["people","Auditoriya"],["funnel","Voronka"],["leads","Lidlar"],["money","Pul"],["settings","Sozlama"]];
+const THEMES = {auto:["Fasl bo'yicha","🗓"], tun:["Tun","🌌"], yorug:["Oddiy yorug'","☀️"], kuz:["Kuz","🍂"], qish:["Qish","❄️"], bahor:["Bahor","🌸"]};
+
+const store = { get(k, d) { try { return localStorage.getItem("umra." + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("umra." + k, v); } catch {} } };
+let period = store.get("period", "7"), tab = "home", data = null, seq = 0, metric = "spend";
+let theme = store.get("theme", "auto"), density = +store.get("density", matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 50);
+let session = store.get("session", "");
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num = (v, d = 0) => v === null || v === undefined ? "—" : Number(v).toLocaleString("ru-RU", {maximumFractionDigits: d, minimumFractionDigits: d});
@@ -107,62 +209,95 @@ const pct = (v, d = 1) => v === null || v === undefined ? "—" : num(v, d) + "%
 const day = s => s.slice(8, 10) + "." + s.slice(5, 7);
 const stampText = ts => ts ? new Date(ts * 1000).toLocaleString("ru-RU", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit", timeZone:"Asia/Tashkent"}) : "—";
 const minutes = v => v === null || v === undefined ? "—" : v < 90 ? num(v) + " daq" : num(v / 60, 1) + " soat";
+const narrow = () => innerWidth <= 860;
 
 /* ---------- bo'laklar ---------- */
-function tile(label, value, now, before, lowerIsBetter, note) {
-  let d = note ? `<div class="d">${esc(note)}</div>` : "";
-  if (before !== undefined && before !== null && now !== null && before > 0) {
-    const change = (now - before) / before * 100;
-    const cls = Math.abs(change) < 1 || lowerIsBetter === null ? "" : (change < 0) === !!lowerIsBetter ? "up" : "down";
-    d = `<div class="d ${cls}">${change >= 0 ? "▲" : "▼"} ${num(Math.abs(change))}% oldingi davrga</div>`;
+let uid = 0;
+function smooth(pts) {
+  if (!pts.length) return "";
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], m = (x0 + x1) / 2;
+    d += `C${m} ${y0} ${m} ${y1} ${x1} ${y1}`;
   }
-  return `<div class="tile"><div class="k">${esc(label)}</div><div class="v">${value}</div>${d}</div>`;
+  return d;
 }
-const card = (title, body, opts = {}) =>
-  `<section class="card ${opts.half ? "half" : ""}"><div class="head"><div><h2>${esc(title)}</h2>${opts.sub ? `<div class="sub">${esc(opts.sub)}</div>` : ""}</div>${opts.table ? '<button data-flip>Jadval</button>' : ""}</div><div class="chart">${body}</div>${opts.table ? `<div class="scroll" hidden>${opts.table}</div>` : ""}</section>`;
+function spark(values, color = "--accent", w = 96, h = 40) {
+  const list = values.map(v => v || 0);
+  if (list.length < 2) return "";
+  const max = Math.max(...list) || 1, id = "g" + ++uid;
+  const pts = list.map((v, i) => [+(i / (list.length - 1) * (w - 4)).toFixed(1), +(h - 3 - v / max * (h - 8)).toFixed(1)]);
+  const path = smooth(pts), last = pts[pts.length - 1];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(${color});stop-opacity:.35"/><stop offset="1" style="stop-color:var(${color});stop-opacity:0"/></linearGradient></defs><path d="${path}L${last[0]} ${h}L0 ${h}Z" fill="url(#${id})"/><path d="${path}" fill="none" stroke="var(${color})" stroke-width="2"/><circle cx="${last[0]}" cy="${last[1]}" r="2.8" fill="var(${color})"/></svg>`;
+}
+function donut(share, color = "--accent", size = 78, label = "") {
+  const r = size / 2 - 7, len = 2 * Math.PI * r, part = Math.max(0, Math.min(share || 0, 1));
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--grid)" stroke-width="9"/>${part ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(${color})" stroke-width="9" stroke-linecap="round" stroke-dasharray="${part * len} ${len}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ""}<text x="50%" y="55%" text-anchor="middle" style="fill:var(--ink);font-size:14px;font-weight:700">${esc(label)}</text></svg>`;
+}
+function delta(now, before, lowerIsBetter) {
+  if (before === undefined || before === null || now === null || !(before > 0)) return "";
+  const change = (now - before) / before * 100;
+  const cls = Math.abs(change) < 1 || lowerIsBetter === null ? "" : (change < 0) === !!lowerIsBetter ? "up" : "down";
+  return `<div class="d ${cls}">${change >= 0 ? "▲" : "▼"} ${num(Math.abs(change))}% oldingi davrga</div>`;
+}
+function kpi(label, value, extra = "", visual = "") {
+  return `<div class="kpi"><div class="k">${esc(label)}</div><div><div class="v">${value}</div>${extra}</div><div>${visual}</div></div>`;
+}
+const tile = (label, value, now, before, lower, note) =>
+  kpi(label, value, (before === undefined ? "" : delta(now, before, lower)) || (note ? `<div class="d">${esc(note)}</div>` : ""));
+const tiles = list => `<div class="tiles">${list.join("")}</div>`;
+function card(title, body, o = {}) {
+  return `<section class="card ${o.w || ""}"><div class="head"><div><h2>${esc(title)}</h2>${o.sub ? `<div class="sub">${esc(o.sub)}</div>` : ""}</div>${o.tools || ""}${o.table ? '<button data-flip>Jadval</button>' : ""}</div><div class="chart">${body}</div>${o.table ? `<div class="scroll" hidden>${o.table}</div>` : ""}</section>`;
+}
 const table = (heads, rows) => rows.length
   ? `<table><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`
   : '<div class="empty">Ma\'lumot yo\'q</div>';
-
 function niceMax(v) {
   if (!v) return 1;
   const p = Math.pow(10, Math.floor(Math.log10(v)));
   return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v);
 }
-/* Ustunli yoki chiziqli grafik: bitta o'q, bitta seriya (yoki yig'ma qatlamlar). */
-function plot(labels, series, fmt, line) {
+/* Kartochkaning ichki eni (px): grafik matni har ekranda bir xil kattalikda chiqishi uchun. */
+function inner(span) {
+  const side = narrow() ? 0 : $id("app").classList.contains("narrow-side") ? 72 : 232;
+  const full = document.documentElement.clientWidth - side - (narrow() ? 24 : 36);
+  const stacked = narrow() || (innerWidth <= 1250 && span !== 6);
+  return Math.max(Math.round((stacked ? full : (full - 11 * 14) * span / 12 + (span - 1) * 14) - 34), 250);
+}
+/* Bitta o'qli grafik. line=true — silliq maydon, aks holda ustunlar (yoki qatlamlar). */
+function plot(labels, series, fmt, line, span = 6, H = 210) {
   if (!labels.length) return '<div class="empty">Ma\'lumot yo\'q</div>';
-  const W = innerWidth < 820 ? Math.max(innerWidth - 54, 260) : Math.round(Math.min(innerWidth - 24, 1180) / 2) - 40, H = 190, L = 38, R = 6, T = 14, B = 22, w = W - L - R, h = H - T - B;
+  const W = inner(span), L = 40, R = 8, T = 14, B = 22, w = W - L - R, h = H - T - B;
   const totals = labels.map((_, i) => series.reduce((s, x) => s + (x.values[i] || 0), 0));
   const max = niceMax(Math.max(...(line ? series.flatMap(s => s.values.map(v => v || 0)) : totals)));
   const step = w / labels.length, y = v => T + h - v / max * h;
-  let out = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
-  for (const f of [0, .5, 1]) {
-    out += `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(${f ? "--grid" : "--axis"})"/>`;
-    out += `<text x="${L - 5}" y="${y(max * f) + 4}" text-anchor="end">${num(max * f, max < 5 ? 1 : 0)}</text>`;
+  let out = `<svg class="plot" viewBox="0 0 ${W} ${H}" role="img">`;
+  for (const f of [0, .25, .5, .75, 1]) {
+    out += `<line x1="${L}" x2="${W - R}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="var(--grid)"/>`;
+    out += `<text x="${L - 6}" y="${y(max * f) + 4}" text-anchor="end">${num(max * f, max <= 2 ? 2 : max <= 10 ? 1 : 0)}</text>`;
   }
   const every = Math.ceil(labels.length / Math.max(Math.floor(w / 48), 2));
   labels.forEach((l, i) => { if (i % every === 0) out += `<text x="${L + step * (i + .5)}" y="${H - 6}" text-anchor="middle">${esc(l)}</text>`; });
   if (line) {
     series.forEach(s => {
-      let path = "", pen = false, dots = "";
-      s.values.forEach((v, i) => {
-        if (v === null || v === undefined) { pen = false; return; }
-        const x = L + step * (i + .5);
-        path += `${pen ? "L" : "M"}${x} ${y(v)}`; pen = true;
-        if (labels.length <= 31) dots += `<circle cx="${x}" cy="${y(v)}" r="4" fill="var(${s.color})" stroke="var(--surface)" stroke-width="2"/>`;
+      const id = "a" + ++uid, runs = [[]];
+      s.values.forEach((v, i) => v === null || v === undefined ? runs.push([]) : runs[runs.length - 1].push([+(L + step * (i + .5)).toFixed(1), +y(v).toFixed(1)]));
+      out += `<defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(${s.color});stop-opacity:.42"/><stop offset="1" style="stop-color:var(${s.color});stop-opacity:0"/></linearGradient></defs>`;
+      runs.filter(r => r.length).forEach(run => {
+        const path = smooth(run);
+        out += `<path d="${path}L${run[run.length - 1][0]} ${T + h}L${run[0][0]} ${T + h}Z" fill="url(#${id})"/><path d="${path}" fill="none" stroke="var(${s.color})" stroke-width="2.4"/>`;
+        if (labels.length <= 31) run.forEach(([x, py]) => out += `<circle cx="${x}" cy="${py}" r="4" fill="var(${s.color})" stroke="var(--plane)" stroke-width="2"/>`);
       });
-      out += `<path d="${path}" fill="none" stroke="var(${s.color})" stroke-width="2" stroke-linejoin="round"/>` + dots;
     });
   } else {
-    const bw = Math.max(Math.min(step * .62, 28), 1.5);
+    const bw = Math.max(Math.min(step * .62, 30), 1.5);
     labels.forEach((_, i) => {
       let base = 0;
       const top = series.map(s => s.values[i] || 0).reduce((last, v, j) => v ? j : last, -1);
       series.forEach((s, j) => {
         const v = s.values[i] || 0;
         if (!v) return;
-        const x = L + step * (i + .5) - bw / 2, y1 = y(base + v), y0 = y(base) - (base ? 2 : 0), r = Math.min(4, bw / 2, Math.max(y0 - y1, 0));
+        const x = L + step * (i + .5) - bw / 2, y1 = y(base + v), y0 = y(base) - (base ? 2 : 0), r = Math.max(Math.min(4, bw / 2, y0 - y1), 0);
         out += j === top
           ? `<path d="M${x} ${y0}V${y1 + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y0}Z" fill="var(${s.color})"/>`
           : `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(y0 - y1, 0)}" fill="var(${s.color})"/>`;
@@ -176,7 +311,6 @@ function plot(labels, series, fmt, line) {
   });
   return out + "</svg>";
 }
-/* Gorizontal ustunlar: nomlari uzun toifalar uchun. */
 function bars(items, fmt = num) {
   if (!items.length) return '<div class="empty">Ma\'lumot yo\'q</div>';
   const max = Math.max(...items.map(i => i.value), 0) || 1;
@@ -190,92 +324,92 @@ const sumBy = (rows, key, fields) => {
   });
   return [...out].map(([k, v]) => ({key: k, ...v}));
 };
+const adDays = id => { const m = data.meta; return m ? m.daily.map(d => ((m.ad_daily || []).find(x => x.id === id && x.date === d.date_start) || {}).spend || 0) : []; };
+const quality = a => data.crm.videos.find(v => v.ad_id === a.id) || data.crm.videos.find(v => v.name === a.name) || {leads:0, contacted:0, office:0, sold:0, bad:0, profit:0};
+const statePill = s => s === "ACTIVE" ? '<span class="pill on">● Yoqiq</span>' : '<span class="pill">○ To\'xtagan</span>';
 
 /* ---------- bo'limlar ---------- */
+const METRICS = {spend:["Sarf","spend",usd], leads:["Lid","leads",num], cpl:["Lid narxi","cpl",usd], impressions:["Ko'rsatish","impressions",num], ctr:["CTR","ctr",v => pct(v, 2)]};
+const LEVELS = {critical:["!","--critical","Shoshilinch"], serious:["!","--serious","Muhim"], warning:["!","--warning","E'tibor"], good:["✓","--good","Yaxshi"]};
+
+function alertList() {
+  return data.advice.length ? `<ul class="alerts">${data.advice.map(a => `<li><span class="dot" style="color:var(${LEVELS[a.level][1]})">${LEVELS[a.level][0]}</span><span>${esc(a.text)}</span><span class="pill">${LEVELS[a.level][2]}</span></li>`).join("")}</ul>` : '<div class="empty">Shoshilinch ish yo\'q.</div>';
+}
 function home() {
-  const m = data.meta, t = m && m.total, p = m && m.previous, c = data.crm, $ = data.money, b = data.budget;
-  const marks = {critical:["!","--critical"], serious:["!","--serious"], warning:["!","--warning"], good:["✓","--good"]};
-  const share = b.daily ? Math.min(b.today / b.daily * 100, 100) : 0;
-  let out = '<div class="tiles">' +
-    tile("Reklama sarfi", usd($.spend), t && t.spend, p && p.spend, null) +
-    tile("Lid (Meta)", num(t && t.leads), t && t.leads, p && p.leads, false) +
-    tile("1 lid narxi", usd(t && t.cpl), t && t.cpl, p && p.cpl, true) +
-    tile("Botga tushgan lid", num(c.total), null, null, false, `${num(c.bad)} ta sifatsiz`) +
-    tile("Sotuv", num($.sales), null, null, false, `${num($.persons)} kishi`) +
-    tile("Komissiya", usd($.commission, 0), null, null, false, `sof: ${usd($.net)}`) +
-    tile("ROMI", pct($.romi, 0), null, null, false, "reklama bo'yicha") +
-    tile("ROI", pct($.roi, 0), null, null, false, "barcha xarajat bo'yicha") + "</div>";
-  out += card("Bugungi byudjet", `<div><b style="font-size:20px">${usd(b.today)}</b> <span class="sub">/ ${usd(b.daily, 0)} kunlik</span></div><div class="meter"><i style="width:${share}%;background:var(${b.today > b.daily ? "--serious" : "--s1"})"></i></div><div class="sub">${b.today > b.daily ? "! Kunlik byudjetdan oshdi" : "Qoldi: " + usd(Math.max(b.daily - b.today, 0))} · botdagi yuqori chegara ${usd(b.limit, 0)}</div>`, {half:true});
-  out += card("Nima qilish kerak", data.advice.length ? `<ul class="advice">${data.advice.map(a => `<li><span class="dot" style="background:var(${marks[a.level][1]})">${marks[a.level][0]}</span><span>${esc(a.text)}</span></li>`).join("")}</ul>` : '<div class="empty">Shoshilinch ish yo\'q.</div>', {half:true});
-  if (m) {
-    const d = m.daily, labels = d.map(x => day(x.date_start));
-    out += card("Kunlik sarf, $", plot(labels, [{name:"Sarf", color:"--s1", values:d.map(x => x.spend)}], usd), {half:true, table: table(["Kun","Sarf","Lid","Lid narxi"], d.map(x => [day(x.date_start), usd(x.spend), num(x.leads), usd(x.cpl)]))});
-    out += card("Kunlik lidlar", plot(labels, [{name:"Lid", color:"--s1", values:d.map(x => x.leads)}], num), {half:true});
-  }
-  out += card("Voronka", bars(c.funnel.map(f => ({label:f.label, value:f.n, side:pct(f.of_all, 0)}))), {half:true, sub:"Tanlangan davrda tushgan lidlar"});
-  out += card("Bosqichlarda hozir", bars(c.stages.map(s => ({label:s.label, value:s.n}))), {half:true});
+  const m = data.meta, t = m && m.total, p = m && m.previous, c = data.crm, money = data.money, b = data.budget;
+  const d = m ? m.daily : [];
+  const covered = money.spend ? money.commission / money.spend : 0;
+  let out =
+    kpi("Reklama sarfi", usd(money.spend), delta(t && t.spend, p && p.spend, null), spark(d.map(x => x.spend))) +
+    kpi("Lidlar (Meta)", num(t ? t.leads : c.total), delta(t && t.leads, p && p.leads, false) || `<div class="d">botda ${num(c.total)} ta</div>`, spark(d.length ? d.map(x => x.leads) : c.by_day.map(x => x.n), "--accent2")) +
+    kpi("1 lid narxi", usd(t ? t.cpl : null), delta(t && t.cpl, p && p.cpl, true), spark(d.map(x => x.cpl))) +
+    kpi("Komissiya", usd(money.commission, 0), `<div class="d ${money.net >= 0 ? "up" : "down"}">sof: ${usd(money.net)} · ROMI ${pct(money.romi, 0)}</div>`, donut(covered, "--good", 66, covered >= 1 ? "✓" : Math.round(covered * 100) + "%"));
+
+  const [name, key, fmt] = METRICS[metric];
+  const tools = `<div class="seg">${Object.entries(METRICS).map(([k, v]) => `<button data-metric="${k}" aria-pressed="${k === metric}">${v[0]}</button>`).join("")}</div>`;
+  out += card("Reklama dinamikasi", m ? plot(d.map(x => day(x.date_start)), [{name, color:"--accent", values:d.map(x => x[key])}], fmt, true, 8, 260) : plot(c.by_day.map(x => day(x.date)), [{name:"Lid", color:"--accent", values:c.by_day.map(x => x.n)}], num, true, 8, 260), {w:"w8", tools: m ? tools : "", sub: m ? "Kunma-kun, Meta hisobotidan" : "Botga tushgan lidlar"});
+  const share = b.daily ? b.today / b.daily : 0;
+  out += card("Bugungi byudjet", `<div class="ring">${donut(share, share > 1 ? "--serious" : "--accent", 128, Math.round(share * 100) + "%")}<div><b>${usd(b.today)}</b><div class="sub">kunlik ${usd(b.daily, 0)} dan</div><div class="sub">${share > 1 ? "! Byudjetdan oshdi" : "Qoldi: " + usd(Math.max(b.daily - b.today, 0))}</div><div class="sub">Yuqori chegara ${usd(b.limit, 0)}</div></div></div>
+    <div class="note">Meta bir kunda byudjetdan 75% gacha ko'p sarflashi mumkin, hafta bo'yicha 7 kunlikdan oshmaydi.</div>`, {w:"w4"});
+
+  const f = c.funnel;
+  const nodes = [["Ko'rsatildi", t ? t.impressions : null, ""], ["Bosdi", t ? t.clicks : null, t ? pct(t.ctr, 2) : ""], ["Lid", t ? t.leads : f[0].n, t ? usd(t.cpl) : ""], ["Bog'lanildi", f[1].n, pct(f[1].of_all, 0)], ["Ofisga keldi", f[4].n, pct(f[4].of_all, 0)], ["Sotildi", f[6].n, pct(f[6].of_all, 0)]];
+  out += card("Mijoz yo'li: reklamadan sotuvgacha", `<div class="flow"><canvas id="scene"></canvas><div class="nodes">${nodes.map(([l, v, s]) => `<div class="node"><span>${l}</span><b>${num(v)}</b><em>${s || "&nbsp;"}</em></div>`).join("")}</div></div>`, {sub:"Ko'rsatish va bosish — Meta, qolgani botdagi lidlar"});
+
+  const list = m ? [...m.ads].sort((a, z) => z.spend - a.spend).slice(0, 6) : [];
+  out += card("Videolar holati", `<div class="scroll">${table(["Video","Holat","Sarf","Lid","Lid narxi","Kunlik sarf"], list.map(a => [esc(a.name), statePill(a.status), usd(a.spend), num(a.leads), usd(a.cpl), spark(adDays(a.id), "--accent", 92, 28) || "—"]))}</div>`, {w:"w6", tools:'<button data-tab="videos">Barchasi</button>'});
+  out += card("Ogohlantirishlar va tavsiyalar", alertList(), {w:"w6"});
   return out;
 }
 function ads() {
   const m = data.meta;
-  if (!m) return card("Reklama", '<div class="empty">Meta ulanmagan.</div>');
+  if (!m) return card("Reklama", '<div class="empty">Meta raqamlari hozircha yo\'q.</div>');
   const t = m.total, p = m.previous, d = m.daily, labels = d.map(x => day(x.date_start));
-  let out = '<div class="tiles">' +
-    tile("Ko'rsatishlar", num(t.impressions), t.impressions, p.impressions, false) +
-    tile("Qamrov (odam)", num(t.reach), t.reach, p.reach, false) +
-    tile("Chastota", num(t.frequency, 2), t.frequency, p.frequency, true) +
-    tile("1000 ko'rsatish (CPM)", usd(t.cpm), t.cpm, p.cpm, true) +
-    tile("Barcha bosishlar", num(t.clicks), t.clicks, p.clicks, false) +
-    tile("CTR (barcha)", pct(t.ctr, 2), t.ctr, p.ctr, false) +
-    tile("Havola bosish", num(t.link_clicks), t.link_clicks, p.link_clicks, false) +
-    tile("CTR (havola)", pct(t.link_ctr, 2), t.link_ctr, p.link_ctr, false) +
-    tile("1 bosish narxi", usd(t.cpc, 3), t.cpc, p.cpc, true) +
-    tile("Bosishdan lidga", pct(t.click_to_lead), t.click_to_lead, p.click_to_lead, false) +
-    tile("3 soniya ko'rish", num(t.views3), t.views3, p.views3, false) +
-    tile("Ilintirish (hook)", pct(t.hook), t.hook, p.hook, false) + "</div>";
+  let out = tiles([
+    ["Ko'rsatishlar","impressions",num,false], ["Qamrov (odam)","reach",num,false], ["Chastota","frequency",v => num(v, 2),true], ["1000 ko'rsatish (CPM)","cpm",usd,true],
+    ["Barcha bosishlar","clicks",num,false], ["CTR (barcha)","ctr",v => pct(v, 2),false], ["Havola bosish","link_clicks",num,false], ["CTR (havola)","link_ctr",v => pct(v, 2),false],
+    ["1 bosish narxi","cpc",v => usd(v, 3),true], ["Bosishdan lidga","click_to_lead",pct,false], ["3 soniya ko'rish","views3",num,false], ["Ilintirish (hook)","hook",pct,false]
+  ].map(([l, k, f, low]) => tile(l, f(t[k]), t[k], p[k], low)));
   out += card("Reklama voronkasi", bars([["Ko'rsatildi", t.impressions], ["3 soniya ko'rdi", t.views3], ["Bosdi (barcha)", t.clicks], ["Lid qoldirdi", t.leads]].map(([label, value]) => ({label, value, side: pct(t.impressions ? value / t.impressions * 100 : null, 2)}))));
-  const lines = [["Lid narxi, $","cpl",usd],["CTR, %","ctr",v => pct(v, 2)],["CPM, $","cpm",usd],["Chastota","frequency",v => num(v, 2)]];
-  lines.forEach(([title, key, fmt]) => out += card(title, plot(labels, [{name:title, color:"--s1", values:d.map(x => x[key])}], fmt, true), {half:true, table: table(["Kun", title], d.map(x => [day(x.date_start), fmt(x[key])]))}));
-  out += card("Ko'rsatishlar", plot(labels, [{name:"Ko'rsatish", color:"--s1", values:d.map(x => x.impressions)}], num), {half:true});
+  [["Lid narxi, $","cpl",usd],["CTR, %","ctr",v => pct(v, 2)],["CPM, $","cpm",usd],["Chastota","frequency",v => num(v, 2)]].forEach(([title, key, fmt]) =>
+    out += card(title, plot(labels, [{name:title, color:"--accent", values:d.map(x => x[key])}], fmt, true), {w:"w6", table: table(["Kun", title], d.map(x => [day(x.date_start), fmt(x[key])]))}));
   const hours = Array.from({length:24}, (_, h) => m.hourly.find(x => parseInt(x.hourly_stats_aggregated_by_advertiser_time_zone) === h) || {});
   const hl = hours.map((_, h) => String(h).padStart(2, "0"));
-  out += card("Soatlar bo'yicha sarf, $", plot(hl, [{name:"Sarf", color:"--s1", values:hours.map(x => x.spend || 0)}], usd), {half:true, table: table(["Soat","Sarf","Lid","Lid narxi"], hours.map((x, h) => [hl[h], usd(x.spend || 0), num(x.leads || 0), usd(x.cpl ?? null)]))});
-  out += card("Soatlar bo'yicha Meta lidlari", plot(hl, [{name:"Lid", color:"--s1", values:hours.map(x => x.leads || 0)}], num), {half:true});
-  out += card("Kampaniyalar", `<div class="scroll">${table(["Kampaniya","Holat","Kunlik byudjet"], m.campaigns.map(c => [esc(c.name), c.status === "ACTIVE" ? "● Yoqiq" : "○ To'xtagan", usd(c.daily_budget, 0)]))}</div>`);
+  out += card("Soatlar bo'yicha sarf, $", plot(hl, [{name:"Sarf", color:"--accent", values:hours.map(x => x.spend || 0)}], usd), {w:"w6", table: table(["Soat","Sarf","Lid","Lid narxi"], hours.map((x, h) => [hl[h], usd(x.spend || 0), num(x.leads || 0), usd(x.cpl ?? null)]))});
+  out += card("Soatlar bo'yicha lidlar", plot(hl, [{name:"Lid", color:"--accent2", values:hours.map(x => x.leads || 0)}], num), {w:"w6"});
+  out += card("Kampaniyalar", `<div class="scroll">${table(["Kampaniya","Holat","Kunlik byudjet"], m.campaigns.map(c => [esc(c.name), statePill(c.status), usd(c.daily_budget, 0)]))}</div>`);
   return out;
 }
 function videos() {
-  const m = data.meta, crm = data.crm.videos;
-  if (!m) return card("Videolar", bars(crm.map(v => ({label:v.name, value:v.leads}))));
+  const m = data.meta;
+  if (!m) return card("Videolar", bars(data.crm.videos.map(v => ({label:v.name, value:v.leads}))));
   const list = [...m.ads].sort((a, b) => b.leads - a.leads || b.spend - a.spend);
-  const quality = a => crm.find(v => v.ad_id === a.id) || crm.find(v => v.name === a.name) || {leads:0, contacted:0, office:0, sold:0, bad:0, profit:0};
   let out = card("Videolar taqqoslanishi", `<div class="scroll">${table(["Video","Sarf","Lid","Lid narxi","CTR","Hook","Ushlab qolish","Botda","Sifatsiz","Ofis","Sotuv","ROMI"],
     list.map(a => { const q = quality(a); return [esc(a.name), usd(a.spend), num(a.leads), usd(a.cpl), pct(a.ctr, 2), pct(a.hook), pct(a.hold), num(q.leads), num(q.bad), num(q.office), num(q.sold), pct(a.spend ? (q.profit - a.spend) / a.spend * 100 : null, 0)]; }))}</div>`);
   if (!list.length) return out + card("Videolar", '<div class="empty">Bu davrda reklama ko\'rsatilmagan.</div>');
   list.forEach(a => {
-    const q = quality(a);
-    const stat = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
-    out += card(a.name, `<div class="video"><div class="top">${/^https:\/\//.test(a.thumb) ? `<img src="${esc(a.thumb)}" alt="">` : "<img alt=''>"}<div><span class="pill">${a.status === "ACTIVE" ? "● Yoqiq" : "○ To'xtagan"}</span><div class="sub">O'rtacha ko'rish: ${num(a.watch_seconds, 0)} soniya · chastota ${num(a.frequency, 2)}</div></div></div>
+    const q = quality(a), stat = (k, v) => `<div><b>${v}</b><span>${k}</span></div>`;
+    out += card(a.name, `<div class="video">${/^https:\/\//.test(a.thumb) ? `<img src="${esc(a.thumb)}" alt="" referrerpolicy="no-referrer">` : "<img alt=''>"}<div>${statePill(a.status)}<div class="sub">O'rtacha ko'rish ${num(a.watch_seconds, 0)} soniya · chastota ${num(a.frequency, 2)}</div></div></div>
       <div class="stats">${stat("Sarf", usd(a.spend)) + stat("Lid", num(a.leads)) + stat("Lid narxi", usd(a.cpl)) + stat("Ko'rsatish", num(a.impressions)) + stat("CPM", usd(a.cpm)) + stat("CTR", pct(a.ctr, 2)) + stat("Havola CTR", pct(a.link_ctr, 2)) + stat("Bosishdan lidga", pct(a.click_to_lead)) + stat("Hook 3s", pct(a.hook)) + stat("ThruPlay", num(a.thruplay)) + stat("Bog'lanildi", `${num(q.contacted)}/${num(q.leads)}`) + stat("Sotuv", num(q.sold))}</div>
-      <div class="sub">Videoni qayergacha ko'rishdi (ko'rsatishlardan)</div>
-      ${bars([["3 soniya", a.views3], ["25%", a.p25], ["50%", a.p50], ["75%", a.p75], ["100%", a.p100]].map(([label, value]) => ({label, value, side: pct(a.impressions ? value / a.impressions * 100 : null)})))}</div>`, {half:true});
+      <div class="sub" style="margin-bottom:8px">Videoni qayergacha ko'rishdi (ko'rsatishlardan)</div>
+      ${bars([["3 soniya", a.views3], ["25%", a.p25], ["50%", a.p50], ["75%", a.p75], ["100%", a.p100]].map(([label, value]) => ({label, value, side: pct(a.impressions ? value / a.impressions * 100 : null)})))}`, {w:"w6"});
   });
   return out;
 }
 function people() {
   const m = data.meta;
-  if (!m) return card("Auditoriya", '<div class="empty">Meta ulanmagan.</div>');
+  if (!m) return card("Auditoriya", '<div class="empty">Meta raqamlari hozircha yo\'q.</div>');
   const gender = {male:"Erkak", female:"Ayol", unknown:"Noma'lum"};
   const ages = [...new Set(m.age_gender.map(x => x.age))].sort();
   const layers = key => [["male","--s1"],["female","--s2"],["unknown","--s3"]].map(([g, color]) => ({name:gender[g], color, values: ages.map(a => m.age_gender.filter(x => x.age === a && x.gender === g).reduce((s, x) => s + x[key], 0))}));
   const legend = `<div class="legend"><span><i style="background:var(--s1)"></i>Erkak</span><span><i style="background:var(--s2)"></i>Ayol</span><span><i style="background:var(--s3)"></i>Noma'lum</span></div>`;
   const detail = table(["Yosh, jins","Sarf","Ko'rsatish","CTR","Lid","Lid narxi"], m.age_gender.map(x => [esc(x.age + " · " + gender[x.gender]), usd(x.spend), num(x.impressions), pct(x.ctr, 2), num(x.leads), usd(x.cpl)]));
-  let out = card("Yosh va jins: lidlar", legend + plot(ages, layers("leads"), num), {half:true, table:detail});
-  out += card("Yosh va jins: sarf, $", legend + plot(ages, layers("spend"), usd), {half:true});
+  let out = card("Yosh va jins: lidlar", legend + plot(ages, layers("leads"), num), {w:"w6", table:detail});
+  out += card("Yosh va jins: sarf, $", legend + plot(ages, layers("spend"), usd), {w:"w6"});
   const group = (title, rows, label) => {
     const list = sumBy(rows, label, ["spend","impressions","leads","link_clicks"]).sort((a, b) => b.spend - a.spend);
     const full = table([title,"Sarf","Ko'rsatish","Bosish","Lid","Lid narxi"], list.map(x => [esc(x.key), usd(x.spend), num(x.impressions), num(x.link_clicks), num(x.leads), usd(x.leads ? x.spend / x.leads : null)]));
-    return card(title + " bo'yicha sarf", bars(list.slice(0, 15).map(x => ({label:x.key, value:x.spend, side: x.leads ? x.leads + " lid" : "", extra:"Ko'rsatish: " + num(x.impressions)})), usd), {half:true, table:full});
+    return card(title + " bo'yicha sarf", bars(list.slice(0, 14).map(x => ({label:x.key, value:x.spend, side: x.leads ? x.leads + " lid" : "", extra:"Ko'rsatish: " + num(x.impressions)})), usd), {w:"w4", table:full});
   };
   out += group("Viloyat", m.region, r => r.region || "Noma'lum");
   out += group("Joylashuv", m.placement, r => `${r.publisher_platform} · ${String(r.platform_position).replace(/_/g, " ")}`);
@@ -285,92 +419,204 @@ function people() {
 }
 function funnel() {
   const c = data.crm, week = ["Du","Se","Ch","Pa","Ju","Sh","Ya"];
-  let out = '<div class="tiles">' +
-    tile("Ochiq lidlar", num(c.open), null, null, false, "barcha vaqt") +
-    tile("Muddati o'tgan", num(c.overdue), null, null, true, "hozir qo'ng'iroq kerak") +
-    tile("Biriktirilmagan", num(c.unassigned), null, null, true, "operatorsiz") +
-    tile("Qabul qilish vaqti", minutes(c.accept_median), null, null, true, "o'rtadagi qiymat") +
-    tile("Birinchi ish", minutes(c.first_median), null, null, true, "liddan keyin") +
-    tile("Sifatsiz", pct(c.total ? c.bad / c.total * 100 : null), null, null, true, `${num(c.bad)} ta`) + "</div>";
+  let out = tiles([
+    tile("Ochiq lidlar", num(c.open), null, undefined, false, "barcha vaqt"), tile("Muddati o'tgan", num(c.overdue), null, undefined, true, "hozir qo'ng'iroq kerak"),
+    tile("Biriktirilmagan", num(c.unassigned), null, undefined, true, "operatorsiz"), tile("Qabul qilish vaqti", minutes(c.accept_median), null, undefined, true, "o'rtadagi qiymat"),
+    tile("Birinchi ish", minutes(c.first_median), null, undefined, true, "liddan keyin"), tile("Sifatsiz", pct(c.total ? c.bad / c.total * 100 : null), null, undefined, true, `${num(c.bad)} ta`)]);
   out += card("Sotuv voronkasi", bars(c.funnel.map(f => ({label:f.label, value:f.n, side:pct(f.of_all, 0), extra: f.of_prev === null ? "" : "Oldingi bosqichdan: " + pct(f.of_prev)}))), {table: table(["Bosqich","Soni","Jamidan","Oldingidan"], c.funnel.map(f => [esc(f.label), num(f.n), pct(f.of_all), pct(f.of_prev)]))});
-  out += card("Hozirgi bosqichlar", bars(c.stages.map(s => ({label:s.label, value:s.n}))), {half:true});
-  out += card("Rad sabablari", bars(c.reasons.map(r => ({label:r.label, value:r.n}))), {half:true});
-  out += card("Lidlar soat bo'yicha tushishi", plot(c.by_hour.map((_, h) => String(h).padStart(2, "0")), [{name:"Lid", color:"--s1", values:c.by_hour}], num), {half:true});
-  out += card("Hafta kunlari bo'yicha", plot(week, [{name:"Lid", color:"--s1", values:c.by_weekday}], num), {half:true});
-  out += card("Botga kunlik tushgan lidlar", plot(c.by_day.map(x => day(x.date)), [{name:"Lid", color:"--s1", values:c.by_day.map(x => x.n)}], num), {half:true});
+  out += card("Hozirgi bosqichlar", bars(c.stages.map(s => ({label:s.label, value:s.n}))), {w:"w6"});
+  out += card("Rad sabablari", bars(c.reasons.map(r => ({label:r.label, value:r.n}))), {w:"w6"});
+  out += card("Lidlar soat bo'yicha tushishi", plot(c.by_hour.map((_, h) => String(h).padStart(2, "0")), [{name:"Lid", color:"--accent", values:c.by_hour}], num), {w:"w6"});
+  out += card("Hafta kunlari bo'yicha", plot(week, [{name:"Lid", color:"--accent2", values:c.by_weekday}], num), {w:"w6"});
+  out += card("Botga kunlik tushgan lidlar", plot(c.by_day.map(x => day(x.date)), [{name:"Lid", color:"--accent", values:c.by_day.map(x => x.n)}], num, true, 12));
   out += card("Operatorlar", `<div class="scroll">${table(["Operator","Lid","Bog'lanildi","Ochiq","Muddati o'tgan","Sotuv"], c.operators.map(o => [esc(o.name), num(o.leads), num(o.contacted), num(o.open), num(o.overdue), num(o.sold)]))}</div>`);
   return out;
 }
+let stageFilter = "";
 function leads() {
   const c = data.crm;
   const options = [["","Barcha bosqich"],["late","Muddati o'tgan"], ...c.stages.map(s => [s.key, s.label])];
-  return card("Lidlar", `<div class="filters"><input id="find" placeholder="Ism, telefon yoki video"><select id="stage">${options.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join("")}</select></div><div id="list"></div>`, {sub:`${num(c.total)} ta lid tanlangan davrda`});
+  return card("Lidlar", '<div id="list"></div>', {sub:`${num(c.total)} ta lid tanlangan davrda`, tools:`<select id="stage">${options.map(([v, l]) => `<option value="${v}" ${v === stageFilter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`});
 }
 function drawList() {
-  const find = document.getElementById("find").value.toLowerCase(), stage = document.getElementById("stage").value;
+  if (!$id("list")) return;
+  const find = $id("find").value.toLowerCase(), stage = stageFilter;
   const found = data.crm.leads.filter(l => (!stage || (stage === "late" ? l.overdue : l.stage === stage)) && (!find || `${l.name} ${l.phone} ${l.video} #${l.id}`.toLowerCase().includes(find)));
-  document.getElementById("list").innerHTML = found.length ? found.map(l => `<div class="lead"><div class="a"><b>#${l.id} ${esc(l.name || "Ismsiz")}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div><div class="a"><span class="pill">${esc(l.label)}</span><span class="sub">${stampText(l.created)} · ${esc(l.operator)}</span></div><div class="sub">${esc(l.video)}</div>${l.note ? `<div>📝 ${esc(l.note)}</div>` : ""}${l.next_at ? `<div class="sub ${l.overdue ? "down" : ""}">${l.overdue ? "! Muddati o'tdi: " : "Keyingi aloqa: "}${stampText(l.next_at)}</div>` : ""}</div>`).join("") : '<div class="empty">Lid topilmadi.</div>';
+  $id("list").innerHTML = found.length ? `<div class="leads">${found.map(l => `<div class="lead"><div class="a"><b>#${l.id} ${esc(l.name || "Ismsiz")}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div><div class="a"><span class="pill">${esc(l.label)}</span><span class="sub">${stampText(l.created)} · ${esc(l.operator)}</span></div><div class="sub">${esc(l.video)}</div>${l.note ? `<div>📝 ${esc(l.note)}</div>` : ""}${l.next_at ? `<div class="sub ${l.overdue ? "down" : ""}">${l.overdue ? "! Muddati o'tdi: " : "Keyingi aloqa: "}${stampText(l.next_at)}</div>` : ""}</div>`).join("")}</div>` : '<div class="empty">Lid topilmadi.</div>';
 }
 function money() {
   const $ = data.money, v = data.meta ? data.meta.ads : [];
-  let out = '<div class="tiles">' +
-    tile("Reklama sarfi", usd($.spend)) + tile("Boshqa xarajat", usd($.other, 0), null, null, null, "botga /xarajat bilan") +
-    tile("Komissiya tushumi", usd($.commission, 0)) + tile("Sof natija", usd($.net), null, null, null, $.net < 0 ? "hozircha qoplanmagan" : "foyda") +
-    tile("ROMI", pct($.romi, 0), null, null, null, "(komissiya − reklama) ÷ reklama") + tile("ROI", pct($.roi, 0), null, null, null, "(komissiya − xarajat) ÷ xarajat") +
-    tile("Sotuv", num($.sales), null, null, null, `${num($.persons)} kishi`) + tile("1 sotuv narxi", usd($.cost_per_sale)) +
-    tile("Liddan sotuvga", pct($.lead_to_sale)) + tile("1 kishidan komissiya", usd($.per_person)) + "</div>";
-  out += card("Reklama qachon qoplanadi", `<div>Bu davrdagi <b>${usd($.spend)}</b> reklama sarfini qoplash uchun <b>${num($.break_even_low)}–${num($.break_even_high)}</b> kishiga sotish kerak (1 kishidan 20–50$ komissiya). Hozir: <b>${num($.persons)}</b> kishi.</div><div class="meter"><i style="width:${$.spend ? Math.min($.commission / $.spend * 100, 100) : 0}%"></i></div><div class="sub">Sarfning ${pct($.spend ? $.commission / $.spend * 100 : null, 0)} qismi qoplandi</div>`);
+  const t = (l, value, note) => tile(l, value, null, undefined, null, note);
+  let out = tiles([t("Reklama sarfi", usd($.spend)), t("Boshqa xarajat", usd($.other, 0), "botga /xarajat bilan"), t("Komissiya tushumi", usd($.commission, 0)),
+    t("Sof natija", usd($.net), $.net < 0 ? "hozircha qoplanmagan" : "foyda"), t("ROMI", pct($.romi, 0), "(komissiya − reklama) ÷ reklama"), t("ROI", pct($.roi, 0), "(komissiya − xarajat) ÷ xarajat"),
+    t("Sotuv", num($.sales), `${num($.persons)} kishi`), t("1 sotuv narxi", usd($.cost_per_sale)), t("Liddan sotuvga", pct($.lead_to_sale)), t("1 kishidan komissiya", usd($.per_person))]);
+  const share = $.spend ? $.commission / $.spend : 0;
+  out += card("Reklama qachon qoplanadi", `<div class="ring">${donut(share, "--good", 128, Math.round(Math.min(share, 99) * 100) + "%")}<div>Bu davrdagi <b>${usd($.spend)}</b>reklama sarfini qoplash uchun <b>${num($.break_even_low)}–${num($.break_even_high)} kishi</b>ga sotish kerak (1 kishidan 20–50$). Hozir: ${num($.persons)} kishi.</div></div>`, {w:"w4"});
   out += card("Videolar bo'yicha pul", `<div class="scroll">${table(["Video","Sarf","Sotuv","Komissiya","Sof","ROMI"], data.crm.videos.map(q => {
     const a = v.find(x => x.id === q.ad_id) || v.find(x => x.name === q.name), spend = a ? a.spend : 0;
     return [esc(q.name), usd(spend), num(q.sold), usd(q.profit, 0), usd(q.profit - spend), pct(spend ? (q.profit - spend) / spend * 100 : null, 0)];
-  }))}</div>`);
-  out += card("Izoh", '<div class="sub">Sotuvlar lid tushgan sanasi bo\'yicha sanaladi: yangi lidlar hali sotilishi mumkin, shuning uchun qisqa davrda ROI past ko\'rinadi.</div>');
+  }))}</div>`, {w:"w8", sub:"Sotuvlar lid tushgan sanasi bo'yicha sanaladi"});
   return out;
+}
+function settings() {
+  const look = {auto:"linear-gradient(120deg,#163a5c,#0f3d29,#4a2408)", tun:"linear-gradient(135deg,#12333b,#1b1840)", yorug:"linear-gradient(135deg,#dbeafe,#fff)", kuz:"linear-gradient(135deg,#6b3410,#2a1206)", qish:"linear-gradient(135deg,#2a5b86,#101c3a)", bahor:"linear-gradient(135deg,#1b6b47,#4a2352)"};
+  return card("Mavzu", `<div class="themes">${Object.entries(THEMES).map(([k, [name, emoji]]) => `<button data-theme-key="${k}" aria-pressed="${k === theme}"><i style="background:${look[k]}">${emoji}</i>${name}</button>`).join("")}</div>`, {sub:"Fasl bo'yicha: dekabr–fevral qish, mart–may bahor, iyun–avgust tun, sentabr–noyabr kuz"}) +
+    card("Animatsiya (qor, barg, gul)", `<input type="range" id="density" min="0" max="100" step="5" value="${density}"><div class="sub">0 — o'chiq, 100 — eng ko'p</div>`, {w:"w6"}) +
+    card("Kirish", `<div class="sub">Brauzer 30 kun eslab qoladi. Hamma brauzerdan chiqarish: botga /chiqish.</div>${session ? '<button id="logout" style="margin-top:10px">Shu brauzerdan chiqish</button>' : ""}`, {w:"w6"});
+}
+
+/* ---------- mavzu va animatsiya ---------- */
+const realTheme = () => theme !== "auto" && THEMES[theme] ? theme : ["qish","qish","bahor","bahor","bahor","tun","tun","tun","kuz","kuz","kuz","qish"][new Date().getMonth()];
+const COLORS = {tun:["#38a3f5","#8b6cf0","#22d3ee"], yorug:["#257de0","#6a4ce2","#00b894"], kuz:["#f59423","#e8542c","#f6c343"], qish:["#eaf6ff","#bfe3ff","#8fc7ff"], bahor:["#f7a8c4","#ffd0e0","#f27ea9"]};
+const rand = (a, b) => a + Math.random() * (b - a);
+let flakes = {back:[], front:[]}, ribbon = [], clock = 0, frame = 0;
+function seed() {
+  const n = Math.round(density * (narrow() ? .5 : 1));
+  const make = front => ({x:rand(0, 1), y:rand(-.1, 1), r:front ? rand(5, 10) : rand(2, 7), v:rand(.25, 1), a:rand(0, 6.28), s:rand(-1.2, 1.2), c:Math.random() * 3 | 0});
+  flakes = {back:Array.from({length:Math.round(n * .8)}, () => make(false)), front:Array.from({length:Math.round(n * .12)}, () => make(true))};
+  ribbon = Array.from({length:Math.round(density * .9) + 6}, () => ({x:rand(0, 1), l:Math.random() * 5 | 0, v:rand(.4, 1.4), r:rand(1.5, 4.5), a:rand(0, 6.28)}));
+}
+function shape(g, kind, r, color) {
+  g.fillStyle = color; g.strokeStyle = color;
+  if (kind === "qish" && r > 3.5) {
+    g.lineWidth = 1; g.beginPath();
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3, x = Math.cos(a) * r, y = Math.sin(a) * r; g.moveTo(0, 0); g.lineTo(x, y); g.moveTo(x * .6, y * .6); g.lineTo(x * .6 + Math.cos(a + 1) * r * .3, y * .6 + Math.sin(a + 1) * r * .3); }
+    g.stroke();
+  } else if (kind === "kuz") {
+    const s = r * 2.1; g.beginPath(); g.moveTo(0, -s);
+    g.bezierCurveTo(s * .3, -s * .6, s, -s * .7, s * .7, -s * .1); g.bezierCurveTo(s * 1.1, s * .2, s * .4, s * .4, 0, s);
+    g.bezierCurveTo(-s * .4, s * .4, -s * 1.1, s * .2, -s * .7, -s * .1); g.bezierCurveTo(-s, -s * .7, -s * .3, -s * .6, 0, -s); g.fill();
+  } else if (kind === "bahor") {
+    for (let i = 0; i < 5; i++) { g.rotate(Math.PI * .4); g.beginPath(); g.ellipse(0, -r * .7, r * .42, r * .75, 0, 0, 6.29); g.fill(); }
+    g.fillStyle = "#ffe27a"; g.beginPath(); g.arc(0, 0, r * .28, 0, 6.29); g.fill();
+  } else {
+    g.globalAlpha *= kind === "qish" ? 1 : .55; g.beginPath(); g.arc(0, 0, kind === "qish" ? r * .7 : r * .45, 0, 6.29); g.fill();
+  }
+}
+function sizeCanvas(c) {
+  const d = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
+  return [g, w, h];
+}
+function paint() {
+  const kind = realTheme(), colors = COLORS[kind], rising = kind === "tun" || kind === "yorug";
+  for (const layer of ["back","front"]) {
+    const [g, w, h] = sizeCanvas($id(layer));
+    for (const p of flakes[layer]) {
+      p.y += (rising ? -.00035 : .0009) * p.v; p.x += Math.sin(clock * .012 * p.v + p.a) * .0004 + (kind === "kuz" ? .0003 : 0);
+      if (p.y > 1.05) { p.y = -.05; p.x = Math.random(); } if (p.y < -.05) { p.y = 1.05; p.x = Math.random(); } if (p.x > 1.03) p.x = -.02;
+      g.save(); g.globalAlpha = kind === "qish" ? .8 : .7; g.translate(p.x * w, p.y * h); g.rotate(p.a + clock * .008 * p.s);
+      shape(g, kind, p.r, colors[p.c]); g.restore();
+    }
+  }
+  const scene = $id("scene");
+  if (!scene) return;
+  const [g, w, h] = sizeCanvas(scene);
+  const sky = g.createLinearGradient(0, 0, 0, h), css = getComputedStyle(document.documentElement);
+  sky.addColorStop(0, css.getPropertyValue("--bg1").trim()); sky.addColorStop(1, css.getPropertyValue("--plane").trim());
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  [[.62, .10, .22], [.74, .08, .38], [.86, .06, .60]].forEach(([base, height, alpha], layer) => {
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w + 18; x += 18) g.lineTo(x, h * base + Math.sin(x * .011 + layer * 2) * h * height + Math.sin(x * .031 + layer) * h * .03);
+    g.lineTo(w, h); g.fillStyle = colors[layer]; g.globalAlpha = alpha * (kind === "qish" ? .5 : .28); g.fill();
+  });
+  const wave = (x, l) => h / 2 + Math.sin(x / w * 7 + l * .8 - clock * .018) * h * .11 + (l - 2) * 13;
+  for (let l = 0; l < 5; l++) {
+    g.beginPath(); for (let x = 0; x <= w + 8; x += 8) g[x ? "lineTo" : "moveTo"](x, wave(x, l));
+    g.strokeStyle = colors[l % 3]; g.globalAlpha = .45; g.lineWidth = l === 2 ? 2.5 : 1.2; g.shadowColor = colors[l % 3]; g.shadowBlur = 12; g.stroke(); g.shadowBlur = 0;
+  }
+  for (const p of ribbon) {
+    p.x = (p.x + .0016 * p.v) % 1;
+    g.save(); g.globalAlpha = .9; g.translate(p.x * w, wave(p.x * w, p.l) + Math.sin(p.a + clock * .03) * 6); g.rotate(p.a + clock * .02 * p.v);
+    shape(g, kind, p.r, colors[p.l % 3]); g.restore();
+  }
+  g.globalAlpha = 1;
+}
+function tick() {
+  clock++; paint();
+  frame = density && !document.hidden ? requestAnimationFrame(tick) : 0;
+}
+function animate() { cancelAnimationFrame(frame); frame = 0; if (density && !document.hidden) frame = requestAnimationFrame(tick); else paint(); }
+function applyTheme() {
+  const real = realTheme();
+  document.documentElement.dataset.theme = real;
+  const [name, emoji] = THEMES[real];
+  $id("season").innerHTML = `<i>${emoji}</i><div><b>${name}</b><div class="sub">${theme === "auto" ? "Fasl bo'yicha" : "Tanlangan"} · o'zgartirish</div></div>`;
+  if (tg && tg.initData) { try { const bg = getComputedStyle(document.documentElement).getPropertyValue("--plane").trim(); tg.setHeaderColor(bg); tg.setBackgroundColor(bg); } catch {} }
+  seed(); animate();
 }
 
 /* ---------- boshqaruv ---------- */
-const VIEWS = {home, ads, videos, people, funnel, leads, money};
+const VIEWS = {home, ads, videos, people, funnel, leads, money, settings};
 function draw() {
-  document.getElementById("periods").innerHTML = PERIODS.map(([k, l]) => `<button data-period="${k}" aria-pressed="${k === period}">${l}</button>`).join("");
-  document.getElementById("tabs").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${l}</button>`).join("");
+  $id("periods").innerHTML = PERIODS.map(([k, l]) => `<button data-period="${k}" aria-pressed="${k === period}">${l}</button>`).join("");
+  $id("tabs").innerHTML = TABS.map(([k, l]) => `<button data-tab="${k}" aria-pressed="${k === tab}" title="${l}">${icon(k)}<span>${l}</span></button>`).join("");
   const wait = text => `<div class="wait"><i></i><span>${text}</span></div>`;
-  if (!data) { document.getElementById("main").innerHTML = wait("Ma'lumot yuklanmoqda…"); return; }
-  const needsMeta = data.pending && ["ads","videos","people"].includes(tab);
-  document.getElementById("main").innerHTML = (data.pending ? wait("Meta'dan reklama raqamlari olinmoqda, 10–20 soniya…") : "") + (needsMeta ? "" : VIEWS[tab]());
-  const broken = data.meta && data.meta.errors.length ? ` · Meta'dan olinmadi: ${data.meta.errors.join(", ")}` : "";
-  document.getElementById("when").textContent = `${day(data.since)} – ${day(data.until)} · yangilandi ${stampText(data.generated)}${broken}`;
-  if (tab === "leads") drawList();
+  if (!data && tab !== "settings") { $id("main").innerHTML = wait("Ma'lumot yuklanmoqda…"); return; }
+  const waiting = data && data.pending && ["ads","videos","people"].includes(tab);
+  uid = 0;
+  $id("main").innerHTML = (data && data.pending && tab !== "settings" ? wait("Meta'dan reklama raqamlari olinmoqda, bir necha soniya…") : "") + (waiting ? "" : VIEWS[tab]());
+  if (data) {
+    const broken = data.meta && data.meta.errors.length ? " · Meta vaqtincha bermadi: " + data.meta.errors.join(", ") : "";
+    $id("when").textContent = `${day(data.since)} – ${day(data.until)} · yangilandi ${stampText(data.generated)}${broken}`;
+    const known = data.meta && data.meta.campaigns.length, on = known && data.meta.campaigns.some(c => c.status === "ACTIVE");
+    $id("status").className = "status" + (on ? "" : " off");
+    $id("status").lastElementChild.textContent = !known ? "Reklama: —" : on ? "Reklama yoqiq" : "Reklama to'xtagan";
+    if (tab === "leads") drawList();
+  }
+  if (!density) paint();
 }
-async function fetchData(extra) {
+async function api(path) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
   try {
-    const r = await fetch("api/dashboard?period=" + period + extra, {headers: {"X-Telegram-Init-Data": init}, signal: stop.signal});
+    const headers = init ? {"X-Telegram-Init-Data": init} : {"Authorization": "Bearer " + session};
+    const r = await fetch(path, {headers, signal: stop.signal});
     if (!r.ok) throw new Error(r.status);
     return await r.json();
   } finally { clearTimeout(timer); }
 }
-async function load() {
+function failed(e) {
+  const denied = e.message === "403";
+  if (denied) { session = ""; store.set("session", ""); data = null; }
+  if (data) data.pending = false;
+  draw();
+  const why = denied ? "Kirish kerak. Telegramda botga <b>/dashboard</b> yuboring va “Brauzerda to'liq ekranda ochish” havolasini bosing." : "Server javob bermadi.";
+  const box = card(denied ? "Panel faqat egasi uchun" : "Ochilmadi", `<div>${why}</div>${denied ? "" : '<button id="retry" style="margin-top:10px">Qayta urinish</button>'}`);
+  $id("main").innerHTML = box + (data ? $id("main").innerHTML : "");
+  if (tab === "leads" && data) drawList();
+  $id("when").textContent = "";
+}
+async function load(keep) {
   const mine = ++seq;
-  data = null; draw();
-  document.getElementById("when").textContent = "Yuklanmoqda…";
+  if (!keep) data = null;
+  draw();
+  $id("when").textContent = "Yuklanmoqda…";
   try {
-    const quick = await fetchData("&fast=1");
-    if (mine !== seq) return;
-    data = quick; draw();
-    if (!quick.pending) return;
-    const full = await fetchData("");
+    if (!data) {
+      const quick = await api(`api/dashboard?period=${period}&fast=1`);
+      if (mine !== seq) return;
+      data = quick; draw();
+      if (!quick.pending) return;
+    }
+    const full = await api(`api/dashboard?period=${period}`);
     if (mine !== seq) return;
     data = full; draw();
   } catch (e) {
-    if (mine !== seq) return;
-    const why = e.message === "403" ? "Panel faqat egasi uchun. Uni Telegramdagi bot tugmasidan oching." : "Server javob bermadi.";
-    if (data) data.pending = false;
-    draw();
-    const main = document.getElementById("main");
-    main.innerHTML = card("Ochilmadi", `<div>${why}</div><button data-period="${period}" style="margin-top:10px">Qayta urinish</button>`) + (data ? main.innerHTML : "");
+    if (mine === seq) failed(e);
   }
 }
-const tip = document.getElementById("tip");
+async function start() {
+  if (code) {  // bir martalik havola: kodni kalitga almashtirib, manzildan olib tashlaymiz
+    history.replaceState(null, "", location.pathname);
+    try {
+      const r = await fetch("api/login", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({code})});
+      if (r.ok) { session = (await r.json()).token; store.set("session", session); }
+    } catch {}
+  }
+  load();
+}
+const tip = $id("tip");
 function hover(e) {
   const el = e.target.closest && e.target.closest("[data-tip]");
   if (!el) { tip.style.display = "none"; return; }
@@ -382,20 +628,41 @@ document.addEventListener("pointermove", hover);
 document.addEventListener("pointerdown", hover);
 addEventListener("scroll", () => tip.style.display = "none", {passive:true});
 document.addEventListener("click", e => {
-  const b = e.target.closest("button");
+  const b = e.target.closest("button, [data-tab]");
   if (!b) return;
-  if (b.dataset.period) { period = b.dataset.period; load(); }
+  if (b.dataset.period) { period = b.dataset.period; store.set("period", period); load(); }
   else if (b.dataset.tab) { tab = b.dataset.tab; draw(); scrollTo(0, 0); }
+  else if (b.dataset.metric) { metric = b.dataset.metric; draw(); }
+  else if (b.dataset.themeKey) { theme = b.dataset.themeKey; store.set("theme", theme); applyTheme(); draw(); }
+  else if (b.id === "retry") load();
+  else if (b.id === "refresh") load(!!data);
+  else if (b.id === "logout") { session = ""; store.set("session", ""); data = null; tab = "home"; load(); }
+  else if (b.id === "collapse") { $id("app").classList.toggle("narrow-side"); store.set("side", $id("app").classList.contains("narrow-side") ? "1" : ""); draw(); }
+  else if (b.id === "full") {
+    if (tg && tg.initData && tg.requestFullscreen) tg.isFullscreen ? tg.exitFullscreen() : tg.requestFullscreen();
+    else if (document.fullscreenElement) document.exitFullscreen();
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  }
   else if (b.hasAttribute("data-flip")) {
     const box = b.closest(".card"), chart = box.querySelector(".chart"), tbl = box.querySelector(":scope > .scroll");
     const toTable = tbl.hidden;
     tbl.hidden = !toTable; chart.hidden = toTable; b.textContent = toTable ? "Grafik" : "Jadval";
   }
 });
-document.addEventListener("input", e => { if (e.target.id === "find" || e.target.id === "stage") drawList(); });
-let lastWidth = innerWidth;
-addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; draw(); } });
-load();
+document.addEventListener("input", e => {
+  if (e.target.id === "find" && data) { if (tab !== "leads") { tab = "leads"; draw(); } else drawList(); }
+  if (e.target.id === "stage") { stageFilter = e.target.value; drawList(); }
+  if (e.target.id === "density") { density = +e.target.value; store.set("density", density); seed(); animate(); }
+});
+document.addEventListener("visibilitychange", animate);
+let lastWidth = innerWidth, resizeTimer = 0;
+addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; seed(); draw(); } if (!density) paint(); }, 150); });
+
+$id("collapse").innerHTML = icon("menu"); $id("refresh").innerHTML = icon("refresh"); $id("full").innerHTML = icon("full");
+$id("searchbox").insertAdjacentHTML("afterbegin", icon("search"));
+if (store.get("side", "")) $id("app").classList.add("narrow-side");
+applyTheme();
+start();
 </script>
 </body>
 </html>

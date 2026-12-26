@@ -1,13 +1,14 @@
 """Telegram ichida ochiladigan boshqaruv paneli: ma'lumot yig'ish va kirishni tekshirish.
 
-Sahifaning o'zida (dashboard.html) hech qanday ma'lumot yo'q. Ma'lumot faqat Telegram imzolagan va
-egasi (OWNER_ID) ekanligi tasdiqlangan so'rovga beriladi.
+Sahifaning o'zida (dashboard.html) hech qanday ma'lumot yo'q. Ma'lumot faqat egasiga beriladi:
+Telegram ichida Telegram imzosi bilan, brauzerda esa bot bergan bir martalik havola orqali olingan kalit bilan.
 """
 import hashlib
 import hmac
 import json
 import logging
 import os
+import secrets
 import statistics
 import threading
 import time
@@ -25,7 +26,8 @@ BAD_REASONS = ("mistake", "wrong", "silent")
 RANK = {"contacted": 1, "sent": 2, "thinking": 2, "willcome": 3, "came": 4, "deposit": 5, "sold": 6}
 FUNNEL = ((0, "Lid tushdi"), (1, "Bog'lanildi"), (2, "Ma'lumot berildi"), (3, "Ofisga keladi"),
           (4, "Ofisga keldi"), (5, "Zaklad"), (6, "Sotildi"))
-CACHE_SECONDS = 600
+CACHE_SECONDS = 1800  # Meta so'rov chegarasiga urilmaslik uchun
+LINK_SECONDS, SESSION_SECONDS = 600, 30 * 86400
 _cache, _locks, _guard = {}, {}, threading.Lock()
 
 
@@ -44,6 +46,46 @@ def check_init_data(init_data, token, owner_id, now=None, max_age=86400):
         return int(json.loads(pairs["user"])["id"]) == owner_id
     except (ValueError, KeyError, TypeError):
         return False
+
+
+# ---------- brauzerdan kirish ----------
+def login_code(app):
+    """Bir marta ishlaydigan, 10 daqiqalik kirish kodi (faqat egasining chatiga yuboriladi)."""
+    code = secrets.token_urlsafe(24)
+    app.kv("dash_code", f"{hashlib.sha256(code.encode()).hexdigest()}:{int(time.time()) + LINK_SECONDS}")
+    return code
+
+
+def sign_session(app, expires, epoch):
+    key = hmac.new(app.cfg.tg_token.encode(), b"dashboard-session", hashlib.sha256).digest()
+    return hmac.new(key, f"{expires}.{epoch}".encode(), hashlib.sha256).hexdigest()
+
+
+def exchange(app, code):
+    """Kodni brauzer kalitiga almashtiradi; kod shu zahoti kuyadi. Xato bo'lsa None."""
+    with _guard:
+        stored, _, until = (app.kv("dash_code") or "").partition(":")
+        given = hashlib.sha256(str(code).encode()).hexdigest()
+        if not stored or not hmac.compare_digest(stored, given) or time.time() > int(until):
+            return None
+        app.kv("dash_code", "")
+    expires, epoch = int(time.time()) + SESSION_SECONDS, app.kv("dash_epoch") or "0"
+    return f"{expires}.{epoch}.{sign_session(app, expires, epoch)}"
+
+
+def check_session(app, header):
+    try:
+        expires, epoch, sign = header.removeprefix("Bearer ").split(".")
+        good = sign_session(app, int(expires), epoch)
+        return (hmac.compare_digest(sign.encode(), good.encode()) and time.time() < int(expires)
+                and epoch == (app.kv("dash_epoch") or "0"))
+    except ValueError:
+        return False
+
+
+def logout_all(app):
+    app.kv("dash_epoch", int(app.kv("dash_epoch") or 0) + 1)
+    app.kv("dash_code", "")
 
 
 def period(app, key):
@@ -149,6 +191,9 @@ def meta_data(app, since, until):
                                  breakdowns="hourly_stats_aggregated_by_advertiser_time_zone"), []),
         ("campaigns", campaigns, []),
         ("today_spend", today_spend, 0.0),
+        ("ad_daily", lambda: [dict(id=r.get("ad_id"), date=r.get("date_start"), spend=float(r.get("spend") or 0),
+                                   leads=int(action(r, "actions", "lead")))
+                              for r in rows(level="ad", fields="ad_id,spend,actions", time_increment="1")], []),
     ]
     with ThreadPoolExecutor(max_workers=6) as pool:
         list(pool.map(lambda job: part(*job), jobs))
@@ -167,7 +212,11 @@ def cached_meta(app, since, until):
         if hit and time.time() - hit[0] < CACHE_SECONDS:
             return hit[1]
         data = meta_data(app, since, until)
-        _cache[key] = (time.time(), data)
+        if data["errors"] and hit:  # olinmagan qismlar uchun oxirgi yaxshi raqamlar qoladi
+            data.update({name: hit[1][name] for name in data["errors"]})
+            data["errors"] = []
+        # xato bilan chiqqan javob uzoq saqlanmaydi, lekin darhol qayta ham so'ralmaydi
+        _cache[key] = (time.time() - (CACHE_SECONDS - 120 if data["errors"] else 0), data)
         return data
 
 
@@ -331,6 +380,19 @@ def reply(handler, code, body, kind):
     handler.wfile.write(body)
 
 
+def login(app, handler):
+    """POST /api/login {"code": ...}"""
+    length = int(handler.headers.get("Content-Length") or 0)
+    token = None
+    if 0 < length <= 1000:
+        try:
+            token = exchange(app, json.loads(handler.rfile.read(length))["code"])
+        except (ValueError, KeyError, TypeError):
+            pass
+    body = json.dumps({"token": token} if token else {"error": "auth"}).encode()
+    reply(handler, 200 if token else 403, body, "application/json")
+
+
 def serve(app, handler, url):
     """/dashboard va /api/dashboard. Boshqa yo'l bo'lsa False."""
     if url.path == "/dashboard":
@@ -340,7 +402,8 @@ def serve(app, handler, url):
     if url.path != "/api/dashboard":
         return False
     given = handler.headers.get("X-Telegram-Init-Data", "")
-    if not check_init_data(given, app.cfg.tg_token, app.cfg.owner_id):
+    if not (check_init_data(given, app.cfg.tg_token, app.cfg.owner_id)
+            or check_session(app, handler.headers.get("Authorization", ""))):
         reply(handler, 403, b'{"error":"auth"}', "application/json")
         return True
     query = urllib.parse.parse_qs(url.query)

@@ -162,7 +162,7 @@ class Targetolog:
             self.fetch_drive(text)
             return True
         cmd, _, arg = text.partition(" ")
-        handler = {"/dashboard": self.cmd_dashboard, "/menu": self.cmd_menu, "/videolar": self.cmd_videos, "/hisobot": self.cmd_report,
+        handler = {"/chiqish": self.cmd_logout, "/dashboard": self.cmd_dashboard, "/menu": self.cmd_menu, "/videolar": self.cmd_videos, "/hisobot": self.cmd_report,
                    "/byudjet": self.cmd_budget, "/narx": self.cmd_target, "/reklama": self.cmd_launch,
                    "/stop": self.cmd_stop, "/kreativlar": self.cmd_creatives, "/roi": self.cmd_roi,
                    "/xarajat": self.cmd_cost, "/tahlil": self.cmd_analyze,
@@ -269,8 +269,19 @@ class Targetolog:
     def cmd_dashboard(self, arg):
         if not self.cfg.dash_url:
             return self.tell("Panel serverda ishlaydi, hozir server manzili yo'q.")
-        self.tell("To'liq tahlil: reklama, videolar, auditoriya, voronka, lidlar, pul.",
-                  [[("🖥 Boshqaruv panelini ochish", self.cfg.dash_url)]])
+        import dashboard
+        link = f"{self.cfg.dash_url}#code={dashboard.login_code(self.app)}"
+        self.app.safe_send(self.cfg.owner_id,
+                           "To'liq tahlil: reklama, videolar, auditoriya, voronka, lidlar, pul.\n\n"
+                           f"🖥 <a href=\"{link}\">Brauzerda to'liq ekranda ochish</a>\n"
+                           "Havola 10 daqiqa va bir marta ishlaydi, hech kimga yubormang. Keyin brauzer 30 kun "
+                           "eslab qoladi. Hamma brauzerdan chiqarish: /chiqish",
+                           [[("📱 Telegram ichida ochish", self.cfg.dash_url)]], disable_web_page_preview=True)
+
+    def cmd_logout(self, arg):
+        import dashboard
+        dashboard.logout_all(self.app)
+        self.tell("Barcha brauzerlardan chiqarildi. Qayta kirish: /dashboard")
 
     def cmd_report(self, arg):
         from agent import REPORT

@@ -932,6 +932,9 @@ def make_server(app, port):
 
         def do_POST(self):
             length = int(self.headers.get("Content-Length") or 0)
+            if self.path == "/api/login":
+                import dashboard
+                return dashboard.login(app, self)
             if self.path != "/webhook" or length > 1_000_000:
                 return self.reply(404, "no")
             body = self.rfile.read(length)
