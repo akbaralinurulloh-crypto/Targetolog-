@@ -32,7 +32,7 @@ TRIES, LOCK_SECONDS, MIN_PASSWORD = 8, 600, 8
 ICONS = ("icon-180.png", "icon-192.png", "icon-512.png")
 MANIFEST = dict(name="Umra Ads OS", short_name="Umra Ads", start_url="/dashboard", scope="/", display="standalone",
                 background_color="#0b1018", theme_color="#0b1018",
-                icons=[dict(src=f"/icon-{n}.png", sizes=f"{n}x{n}", type="image/png") for n in (192, 512)])
+                icons=[dict(src=f"/icon-{n}.png?v=2", sizes=f"{n}x{n}", type="image/png") for n in (192, 512)])
 _cache, _locks, _guard = {}, {}, threading.Lock()
 
 
