@@ -547,16 +547,32 @@ class App:
         return f"Qayta qo'ng'iroq: {t:%d.%m %H:%M}"
 
     def parse_when(self, text):
-        m = re.fullmatch(r"\s*(\d{1,2})\.(\d{1,2})(?:\s+(\d{1,2})[:.](\d{2}))?\s*", text or "")
-        if not m:
+        """"28.12 14:00", "ertaga soat 10 da", "soat 15:00", "3 kundan keyin". Tushunmasa yoki o'tgan bo'lsa None."""
+        s = " ".join((text or "").lower().split()).rstrip(" .!")
+        now = self.local().replace(second=0, microsecond=0)
+        later = re.fullmatch(r"(\d{1,2}) ?(kun|soat|кун|соат)(?:dan|дан) ?(?:keyin|so['‘’ʻ]?ng|кейин)", s)
+        if later:
+            n = int(later[1])
+            t = now + (timedelta(days=n) if later[2] in ("kun", "кун") else timedelta(hours=n))
+            if later[2] in ("kun", "кун"):
+                t = t.replace(hour=10, minute=0)
+            return t.timestamp() if n else None
+        m = re.fullmatch(r"(?:(?P<rel>bugun|ertaga|indinga|indin|бугун|эртага|индинга)|(?P<d>\d{1,2})\.(?P<mo>\d{1,2}))?"
+                         r"(?: ?kuni)?,? ?(?P<word>(?:soat|соат) ?)?"
+                         r"(?:(?P<h>\d{1,2})(?:[:.](?P<mi>\d{2}))? ?(?:da|ga|да|га)?)?", s)
+        if not m or not (m["rel"] or m["d"] or (m["h"] and (m["word"] or m["mi"]))):
             return None
-        day, month, hour, minute = m.groups()
-        now = self.local()
+        hour, minute = int(m["h"] or 10), int(m["mi"] or 0)
         try:
-            t = now.replace(month=int(month), day=int(day), hour=int(hour or 10), minute=int(minute or 0),
-                            second=0, microsecond=0)
-            if t < now - timedelta(days=1):
-                t = t.replace(year=t.year + 1)
+            t = now.replace(hour=hour, minute=minute)
+            if m["d"]:
+                t = t.replace(month=int(m["mo"]), day=int(m["d"]))
+                if t < now - timedelta(days=1):
+                    t = t.replace(year=t.year + 1)
+            elif m["rel"]:
+                t += timedelta(days={"bugun": 0, "бугун": 0, "ertaga": 1, "эртага": 1}.get(m["rel"], 2))
+            elif t <= now:
+                t += timedelta(days=1)
         except ValueError:
             return None
         return t.timestamp() if t.timestamp() > self.clock() else None
@@ -787,8 +803,10 @@ class App:
             self.safe_send(uid, "Avval lid kartochkasidagi tugmani bosing.")
             return
         # Sana yoki son o'rniga gap yozilsa, rahbarning gapi AI yordamchiga boradi: yarim qolgan lid uni yutmasin.
+        answer_like = r"\d" if p["step"] == "money" else (
+            r"ertaga|bugun|indin|soat|hafta|keyin|shanba|juma|эртага|бугун|соат|\bkun(i|ga|dan|da)?\b|\d[.:]\d")
         if (p["step"] in ("date", "money") and uid == self.cfg.owner_id and re.search(r"[^\W\d_]{4,}", text)
-                and self.ads and self.ads.agent):
+                and not re.search(answer_like, text.lower()) and self.ads and self.ads.agent):
             self.ads.agent.ask(text)
             what = "keyingi aloqa sanasi (<code>28.12 14:00</code>)" if p["step"] == "date" else \
                 "kishi soni va komissiya (<code>2 70</code>)"
@@ -810,7 +828,8 @@ class App:
                 return
             note, next_at = text[:500], None
         elif p["step"] == "money":
-            m = re.fullmatch(r"\s*(\d{1,3})\s+(\d+(?:[.,]\d+)?)\s*\$?\s*", text)
+            m = re.fullmatch(r"\s*(\d{1,3})(?:\s*(?:ta|kishi)\b)?[,;]?\s+(\d+(?:[.,]\d+)?)\s*(?:\$|dollar)?\s*",
+                             text.lower())
             persons, fee = (int(m[1]), float(m[2].replace(",", "."))) if m else (0, 0)
             if not persons or not fee:
                 self.safe_send(uid, "Kishi soni va komissiyani yozing. Masalan: <code>2 70</code>")
@@ -820,8 +839,8 @@ class App:
         else:
             note, next_at = p["note"], self.parse_when(text)
             if not next_at:
-                self.safe_send(uid, f"Lid #{p['lead_id']}: sana tushunarsiz yoki o'tib ketgan. Masalan: <code>28.12 14:00</code>. "
-                               "Bekor qilish: /bekor")
+                self.safe_send(uid, f"Lid #{p['lead_id']}: sana tushunarsiz yoki o'tib ketgan. Masalan: <code>ertaga 10:00</code> yoki "
+                               "<code>28.12 14:00</code>. Bekor qilish: /bekor")
                 return
         self.set_stage(p["lead_id"], uid, p["stage"], note, next_at, p["reason"])
         self.q("DELETE FROM pending WHERE tg_id=?", uid)

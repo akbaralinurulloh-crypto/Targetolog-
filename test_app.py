@@ -78,6 +78,31 @@ class Flow(unittest.TestCase):
         self.assertIn("/bekor", self.tg.texts(OWNER)[-1])
         self.assertEqual(self.app.one("SELECT step FROM pending WHERE tg_id=?", OWNER)["step"], "date")
 
+    def test_date_in_plain_uzbek(self):
+        when = lambda text: (lambda ts: ts and f"{self.app.local(ts):%d.%m %H:%M}")(self.app.parse_when(text))
+        for text, want in (("Ertaga soat 10:00 da", "25.12 10:00"), ("ertaga 10 da", "25.12 10:00"),
+                           ("ertaga", "25.12 10:00"), ("bugun soat 15 da", "24.12 15:00"),
+                           ("indinga 9:30", "26.12 09:30"), ("soat 15:00", "24.12 15:00"),
+                           ("soat 9 da", "25.12 09:00"), ("28.12 14:00", "28.12 14:00"),
+                           ("28.12 soat 14 da.", "28.12 14:00"), ("3 kundan keyin", "27.12 10:00"),
+                           ("2 soatdan keyin", "24.12 14:00")):
+            self.assertEqual(when(text), want, text)
+        for text in ("10", "budjetni 10$ qil", "ertaga kechroq", "bugun 9:00", "45.13", ""):
+            self.assertIsNone(when(text), text)
+
+    def test_plain_date_saves_the_lead_and_is_not_sent_to_the_agent(self):
+        asked = []
+        self.new_lead()
+        self.app.ads = type("Ads", (), {"agent": type("Bot", (), {"ask": lambda _, t: asked.append(t)})(),
+                                        "on_stage": lambda *a: None})()
+        self.app.q("INSERT OR REPLACE INTO pending VALUES(?,?,?,NULL,NULL,?)", OWNER, 1, "sent", "date")
+        self.app.handle_text(OWNER, "ertaga kechroq")
+        self.assertEqual(asked, [])
+        self.app.handle_text(OWNER, "Ertaga soat 10:00 da")
+        self.assertEqual(asked, [])
+        self.assertEqual(self.lead()["stage"], "sent")
+        self.assertIsNone(self.app.one("SELECT 1 FROM pending WHERE tg_id=?", OWNER))
+
     def lead(self, i=1):
         return self.app.one("SELECT * FROM leads WHERE id=?", i)
 
