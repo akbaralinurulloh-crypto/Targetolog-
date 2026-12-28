@@ -22,6 +22,8 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import notes
+
 log = logging.getLogger("lid")
 
 STAGES = {
@@ -225,6 +227,8 @@ CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
 
 
 class App:
+    STAGES, REASONS, NEEDS_DATE = STAGES, REASONS, NEEDS_DATE
+
     def __init__(self, cfg, tg, meta, clock=time.time):
         self.cfg, self.tg, self.meta, self.clock = cfg, tg, meta, clock
         self.lock = threading.RLock()
@@ -234,6 +238,8 @@ class App:
         self._add_columns()
         self._fill_names()
         self.ads = None  # targetolog.Targetolog
+        self.ai = None  # izohlarni o'qiydigan Gemini (kalit bo'lsa)
+        self.spawn = lambda work: threading.Thread(target=work, daemon=True).start()
         cfg.group_id = cfg.group_id or int(self.kv("group") or 0)
         if not self.kv("group_buttons") and self.one("SELECT 1 FROM pragma_table_info('leads') WHERE name='dirty'"):
             self.q("UPDATE leads SET dirty=1")  # guruhdagi eski kartochkalar bir marta tugmalar bilan qayta yoziladi
@@ -243,7 +249,8 @@ class App:
         """1-bosqich bazasi bo'lsa, yangi ustunlar qo'shiladi."""
         have = {r["name"] for r in self.db.execute("PRAGMA table_info(leads)")}
         for name, kind in (("ad_id", "TEXT DEFAULT ''"), ("amount", "REAL"), ("profit", "REAL"),
-                           ("bounces", "INT DEFAULT 0"), ("persons", "INT")):
+                           ("bounces", "INT DEFAULT 0"), ("persons", "INT"),
+                           ("repeat_days", "INT")):
             if name not in have:
                 self.db.execute(f"ALTER TABLE leads ADD COLUMN {name} {kind}")
 
@@ -439,7 +446,8 @@ class App:
             history = [r for r in old if r["text"] != lead["note"]][:3]
             lines += [f"   {self.local(r['ts']):%d.%m} — {e(r['text'][:200])}" for r in history]
         if lead["next_at"]:
-            lines.append(f"⏰ {self.local(lead['next_at']):%d.%m %H:%M}")
+            every = f" (har {lead['repeat_days']} kunda)" if lead["repeat_days"] else ""
+            lines.append(f"⏰ {self.local(lead['next_at']):%d.%m %H:%M}{every}")
         return "\n".join(lines)
 
     def buttons(self, lead):
@@ -504,13 +512,13 @@ class App:
                     return
 
     # ---------- bosqich o'zgarishi ----------
-    def set_stage(self, lead_id, actor, stage, note, next_at=None, reason=None):
+    def set_stage(self, lead_id, actor, stage, note, next_at=None, reason=None, repeat_days=None):
         now = self.clock()
         if stage == "rejected" and reason not in ("wrong", "mistake"):
             next_at = now + 30 * 86400  # 30 kundan keyin qayta ko'rish
         self.q("UPDATE leads SET stage=?, note=?, next_at=?, reason=?, reminded=0, escalated=0, tries=0, "
-               "accepted=COALESCE(accepted,?), stage_since=?, dirty=1 WHERE id=?",
-               stage, note, next_at, reason, now, now, lead_id)
+               "accepted=COALESCE(accepted,?), stage_since=?, repeat_days=?, dirty=1 WHERE id=?",
+               stage, note, next_at, reason, now, now, None if stage in CLOSED else repeat_days, lead_id)
         self.event(lead_id, actor, stage, note)
         if self.ads:
             self.ads.on_stage(self.one("SELECT * FROM leads WHERE id=?", lead_id), stage)
@@ -550,11 +558,15 @@ class App:
         """"28.12 14:00", "ertaga soat 10 da", "soat 15:00", "3 kundan keyin". Tushunmasa yoki o'tgan bo'lsa None."""
         s = " ".join((text or "").lower().split()).rstrip(" .!")
         now = self.local().replace(second=0, microsecond=0)
-        later = re.fullmatch(r"(\d{1,2}) ?(kun|soat|кун|соат)(?:dan|дан) ?(?:keyin|so['‘’ʻ]?ng|кейин)", s)
+        s = re.sub(r"^(bir|ikki|uch|to['‘’ʻ]?rt|besh|olti|yetti|o['‘’ʻ]?n)(?= ?(?:kun|soat|hafta|oy))",
+                   lambda m: str({"bir": 1, "ikki": 2, "uch": 3, "besh": 5, "olti": 6, "yetti": 7}
+                                 .get(m[1], 4 if m[1].startswith("t") else 10)), s)
+        later = re.fullmatch(r"(\d{1,2}) ?(kun|soat|hafta|oy|кун|соат|ҳафта|ой)(?:dan|дан) ?(?:keyin|so['‘’ʻ]?ng|кейин|сўнг)", s)
         if later:
             n = int(later[1])
-            t = now + (timedelta(days=n) if later[2] in ("kun", "кун") else timedelta(hours=n))
-            if later[2] in ("kun", "кун"):
+            days = {"kun": 1, "кун": 1, "hafta": 7, "ҳафта": 7, "oy": 30, "ой": 30}.get(later[2])
+            t = now + (timedelta(days=n * days) if days else timedelta(hours=n))
+            if days:
                 t = t.replace(hour=10, minute=0)
             return t.timestamp() if n else None
         m = re.fullmatch(r"(?:(?P<rel>bugun|ertaga|indinga|indin|бугун|эртага|индинга)|(?P<d>\d{1,2})\.(?P<mo>\d{1,2}))?"
@@ -652,6 +664,8 @@ class App:
             msg = self.no_answer(lid, uid)
             self.safe_send(uid, msg)
             return msg
+        if action == "go":
+            return notes.choose(self, uid, lid, p[2])
         if action == "st":
             stage = p[2]
             self.accept(lid)
@@ -665,6 +679,11 @@ class App:
             return "Botning shaxsiy chatida xulosani yozing."
         if action == "why":
             pend = self.one("SELECT * FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)
+            if pend and pend["step"] == "choose_reason":
+                self.set_stage(lid, uid, "rejected", pend["note"], None, p[2])
+                self.q("DELETE FROM pending WHERE tg_id=?", uid)
+                self.safe_send(uid, notes.saved(self, lid, "rejected"))
+                return "Saqlandi"
             if not pend or pend["step"] != "reason":
                 return "Avval Rad tugmasini bosing."
             self.q("UPDATE pending SET reason=?, step='note' WHERE tg_id=?", p[2], uid)
@@ -696,6 +715,8 @@ class App:
             self.group_reply(uid, m)
             return
         if chat.get("type") != "private":
+            return
+        if text and not cmd and notes.show_lead(self, uid, text):
             return
         if self.ads and self.ads.on_message(m):
             return
@@ -756,7 +777,7 @@ class App:
             self.q("DELETE FROM pending WHERE tg_id=?", uid)
             self.safe_send(uid, "Bekor qilindi.")
         elif m.get("voice"):
-            p = self.one("SELECT * FROM pending WHERE tg_id=? AND step='note'", uid)
+            p = self.one("SELECT * FROM pending WHERE tg_id=? AND step='note' AND stage<>''", uid)
             if not p:
                 self.safe_send(uid, "Avval lid kartochkasidagi bosqich tugmasini bosing.")
                 return
@@ -817,6 +838,23 @@ class App:
             self.q("DELETE FROM pending WHERE tg_id=?", uid)
             self.safe_send(uid, "Bu lid boshqa operatorga o'tgan.")
             return
+        if p["step"] == "thinking":
+            self.safe_send(uid, "Oldingi izohni o'qiyapman, bir necha soniya.")
+            return
+        if p["step"] in ("choose", "choose_reason", "note") and self.ai and p["stage"] != "rejected" \
+                and not text.startswith("🎤"):
+            # izoh (yoki taklifdan keyin qayta yozilgan izoh): AI o'qib, bosqich tugmalarini beradi
+            pressed = "" if p["step"] != "note" else p["stage"]
+            self.q("UPDATE pending SET note=?, step='thinking' WHERE tg_id=?", text[:500], uid)
+            self.safe_send(uid, "⏳ Izohni o'qiyapman…")
+            self.spawn(lambda: notes.suggest(self, uid, p["lead_id"], pressed or p["stage"], text[:500]))
+            return
+        if p["step"] == "note" and not p["stage"]:
+            self.safe_send(uid, "Avval lid kartochkasidagi bosqich tugmasini bosing.")
+            return
+        if p["step"] in ("choose", "choose_reason"):
+            self.safe_send(uid, "Yuqoridagi tugmalardan birini bosing yoki /bekor.")
+            return
         if p["step"] == "note":
             if p["stage"] in NEEDS_DATE:
                 self.q("UPDATE pending SET note=?, step='date' WHERE tg_id=?", text[:500], uid)
@@ -838,6 +876,9 @@ class App:
             note, next_at = p["note"], None
         else:
             note, next_at = p["note"], self.parse_when(text)
+            if not next_at and self.ai:
+                self.spawn(lambda: notes.date_from_sentence(self, uid, p["lead_id"], text[:300]))
+                return
             if not next_at:
                 self.safe_send(uid, f"Lid #{p['lead_id']}: sana tushunarsiz yoki o'tib ketgan. Masalan: <code>ertaga 10:00</code> yoki "
                                "<code>28.12 14:00</code>. Bekor qilish: /bekor")
@@ -895,6 +936,11 @@ class App:
                     continue
                 self.q("UPDATE leads SET reminded=1 WHERE id=?", lead["id"])
                 self.safe_send(lead["operator_id"], "⏰ Eslatma\n" + self.card(lead, True), self.buttons(lead))
+                if lead["repeat_days"]:  # "haftada bir eslatib tur": keyingi muddatga suriladi
+                    again = lead["next_at"]
+                    while again <= now + 7200:
+                        again += lead["repeat_days"] * 86400
+                    self.q("UPDATE leads SET next_at=?, reminded=0, escalated=0, dirty=1 WHERE id=?", again, lead["id"])
             for lead in self.q("SELECT * FROM leads WHERE next_at<? AND escalated=0 AND "
                                "stage NOT IN ('sold','rejected')", now - 3600):
                 self.q("UPDATE leads SET escalated=1 WHERE id=?", lead["id"])
@@ -1051,6 +1097,8 @@ def attach_targetolog(app):
         from agent import Agent, Gemini
         app.ads.agent = Agent(app.ads, Gemini(os.environ["GEMINI_API_KEY"],
                                               os.environ.get("GEMINI_MODEL") or "gemini-3.8-flash"))
+        app.ai = Gemini(os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL") or "gemini-3.8-flash",
+                        fast="gemini-3.1-flash-lite")
 
 
 def load_env(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):

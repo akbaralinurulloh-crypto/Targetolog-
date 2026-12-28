@@ -103,6 +103,52 @@ class Flow(unittest.TestCase):
         self.assertEqual(self.lead()["stage"], "sent")
         self.assertIsNone(self.app.one("SELECT 1 FROM pending WHERE tg_id=?", OWNER))
 
+    def fake_ai(self, **answer):
+        reply = dict(is_note=True, summary="Bahorda boradi", stage="thinking", date=None, repeat_days=None)
+        reply.update(answer)
+        self.app.ai = lambda body: {"candidates": [{"content": {"parts": [{"text": json.dumps(reply)}]}}]}
+        self.app.spawn = lambda work: work()
+
+    def test_note_is_read_and_the_pressed_stage_button_moves_the_card(self):
+        self.new_lead()
+        self.fake_ai(repeat_days=7, date="2030-01-01 10:00")
+        self.press(OWNER, "st:1:contacted")
+        self.app.handle_text(OWNER, "Bahorga kerak ekan haftada bir eslatib turish kerak")
+        self.assertEqual(self.lead()["stage"], "new")  # tugma bosilmaguncha ko'chmaydi
+        self.assertIn("Taklif", self.tg.texts(OWNER)[-1])
+        self.press(OWNER, "go:1:thinking")
+        lead = self.lead()
+        self.assertEqual((lead["stage"], lead["repeat_days"]), ("thinking", 7))
+        self.assertGreater(lead["next_at"], self.app.clock())
+        self.assertIsNone(self.app.one("SELECT 1 FROM pending WHERE tg_id=?", OWNER))
+
+    def test_stage_that_needs_a_date_asks_for_it(self):
+        self.new_lead()
+        self.fake_ai()
+        self.press(OWNER, "st:1:contacted")
+        self.app.handle_text(OWNER, "o'ylab ko'radi")
+        self.press(OWNER, "go:1:thinking")
+        self.app.handle_text(OWNER, "bir haftadan song")
+        self.assertEqual(self.lead()["stage"], "thinking")
+
+    def test_weekly_reminder_is_moved_forward(self):
+        self.new_lead()
+        self.press(OWNER, "st:1:thinking")
+        self.app.set_stage(1, OWNER, "thinking", "x", self.app.clock() - 60, repeat_days=7)
+        self.app.tick()
+        self.assertGreater(self.lead()["next_at"], self.app.clock() + 6 * 86400)
+        self.assertEqual(self.lead()["reminded"], 0)
+
+    def test_asking_for_a_lead_shows_its_card(self):
+        self.new_lead()
+        self.fake_ai()
+        self.msg(OWNER, "1 lid ni ber")
+        self.assertTrue(any("#1" in t for t in self.tg.texts(OWNER)[-2:]))
+        self.app.handle_text(OWNER, "gaplashdim, o'ylayapti")
+        self.press(OWNER, "go:1:rejected")
+        self.press(OWNER, "why:1:price")
+        self.assertEqual(self.lead()["stage"], "rejected")
+
     def lead(self, i=1):
         return self.app.one("SELECT * FROM leads WHERE id=?", i)
 
