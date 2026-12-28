@@ -23,7 +23,7 @@ PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dashboard.html"
 PERIODS = {"today": (1, 0), "yesterday": (1, 1), "7": (7, 0), "30": (30, 0), "180": (180, 0)}
 BAD_REASONS = ("mistake", "wrong", "silent")
 # voronka: lid qaysi pog'onagacha yetgani (keyingisiga yetgan oldingilaridan ham o'tgan hisoblanadi)
-RANK = {"contacted": 1, "sent": 2, "thinking": 2, "willcome": 3, "came": 4, "deposit": 5, "sold": 6}
+RANK = {"contacted": 1, "sent": 2, "thinking": 2, "remind": 2, "willcome": 3, "came": 4, "deposit": 5, "sold": 6}
 FUNNEL = ((0, "Lid tushdi"), (1, "Bog'lanildi"), (2, "Ma'lumot berildi"), (3, "Ofisga keladi"),
           (4, "Ofisga keldi"), (5, "Zaklad"), (6, "Sotildi"))
 CACHE_SECONDS = 1800  # Meta so'rov chegarasiga urilmaslik uchun

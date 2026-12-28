@@ -32,6 +32,7 @@ STAGES = {
     "contacted": "3. Bog'lanildi",
     "sent": "3.1 Telegramdan ma'lumot yuborildi",
     "thinking": "4. O'ylayapti",
+    "remind": "4.1 Eslatma berish kerak",
     "willcome": "5. Ofisga keladi",
     "came": "6. Ofisga keldi",
     "deposit": "7. Zaklad va pasport",
@@ -39,7 +40,7 @@ STAGES = {
     "rejected": "9. Rad va sifatsiz",
 }
 CLOSED = ("sold", "rejected")
-NEEDS_DATE = ("contacted", "sent", "thinking", "willcome", "came", "deposit")
+NEEDS_DATE = ("contacted", "sent", "thinking", "remind", "willcome", "came", "deposit")
 REASONS = {
     "price": "Qimmat",
     "date": "Sana to'g'ri kelmadi",
@@ -458,6 +459,7 @@ class App:
         rows += [[("📵 Javob bermadi", f"noans:{i}")],
                  [("📞 Bog'lanildi", f"st:{i}:contacted"), ("🤔 O'ylayapti", f"st:{i}:thinking")],
                  [("📩 Telegramdan ma'lumot yuborildi", f"st:{i}:sent")],
+                 [("🔔 Eslatma berish kerak", f"st:{i}:remind")],
                  [("🚶 Ofisga keladi", f"st:{i}:willcome")],
                  [("🏢 Ofisga keldi", f"st:{i}:came"), ("💵 Zaklad", f"st:{i}:deposit")],
                  [("🎉 Sotildi", f"st:{i}:sold"), ("❌ Rad", f"st:{i}:rejected")]]

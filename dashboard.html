@@ -501,7 +501,7 @@ function people() {
 }
 const STEPS = [
   {name:"Ariza", color:"#4f6bf0", reach:0, stages:["new","noanswer"]},
-  {name:"Qo'ng'iroq", color:"#ef8a2b", reach:1, stages:["contacted","sent","thinking"]},
+  {name:"Qo'ng'iroq", color:"#ef8a2b", reach:1, stages:["contacted","sent","thinking","remind"]},
   {name:"Ofis", color:"#9b5de5", reach:4, stages:["willcome","came","deposit"]},
   {name:"To'ladi", color:"#27b36a", reach:6, stages:["sold"]}];
 const chip = l => { const name = l.name || "Lid №" + l.id; return `<span class="chip"><i>${esc(name.trim().charAt(0).toUpperCase())}</i><em>${esc(name)}</em></span>`; };
@@ -510,7 +510,7 @@ function dropFunnel(c) {
   const drops = c.leads.slice(0, 6).map((l, i) => `<span class="drop" style="left:${left[i]}%;animation-delay:${i * .7}s">${chip(l)}</span>`).join("");
   return `<div class="fn">${drops}${STEPS.map((s, i) => `<div class="lv" style="--c:${s.color};width:${100 - i * 17}%"><span>${s.name}</span><b>${num(c.funnel[s.reach].n)}</b></div>`).join("")}</div>`;
 }
-const STAGE_COLORS = {new:"#4f6bf0", noanswer:"#64748b", contacted:"#ef8a2b", sent:"#0ea5b7", thinking:"#d4a017", willcome:"#9b5de5", came:"#c054c8", deposit:"#e0567f", sold:"#27b36a", rejected:"#d9534f"};
+const STAGE_COLORS = {new:"#4f6bf0", noanswer:"#64748b", contacted:"#ef8a2b", sent:"#0ea5b7", thinking:"#d4a017", remind:"#f59e0b", willcome:"#9b5de5", came:"#c054c8", deposit:"#e0567f", sold:"#27b36a", rejected:"#d9534f"};
 function board(c) {
   return `<div class="board">${c.stages.map(s => {
     const list = c.leads.filter(l => l.stage === s.key).slice(0, 5);
@@ -542,7 +542,7 @@ function leads() {
   const options = [["","Barcha bosqich"],["late","Muddati o'tgan"], ...c.stages.map(s => [s.key, s.label])];
   return card("Lidlar", '<div id="list"></div>', {sub:`${num(c.total)} ta lid tanlangan davrda`, tools:`<select id="stage">${options.map(([v, l]) => `<option value="${v}" ${v === stageFilter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`});
 }
-const HEAT = {new:["","Yangi"], noanswer:["cold","Sovuq"], contacted:["warm","Iliq"], sent:["warm","Iliq"], thinking:["warm","Iliq"], willcome:["hot","Issiq"], came:["hot","Issiq"], deposit:["hot","Issiq"], sold:["won","Sotildi"], rejected:["cold","Rad"]};
+const HEAT = {new:["","Yangi"], noanswer:["cold","Sovuq"], contacted:["warm","Iliq"], sent:["warm","Iliq"], thinking:["warm","Iliq"], remind:["warm","Iliq"], willcome:["hot","Issiq"], came:["hot","Issiq"], deposit:["hot","Issiq"], sold:["won","Sotildi"], rejected:["cold","Rad"]};
 const openLeads = new Set();
 const phoneText = p => String(p || "").replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, "+998 $1 $2 $3 $4");
 function leadCard(l) {

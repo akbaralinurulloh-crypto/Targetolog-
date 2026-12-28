@@ -20,6 +20,7 @@ Izoh o'zbekcha (lotin yoki kirill), ruscha, xatolar bilan bo'lishi mumkin. Ma'no
 Bosqich kalitlari:
 new - hali gaplashilmagan; noanswer - telefonni ko'tarmadi / javob bermadi; contacted - gaplashildi;
 sent - Telegramdan ma'lumot yuborildi; thinking - o'ylayapti, keyinroq boradi, maslahatlashadi, pul yig'yapti;
+remind - izohda "eslatib tur", "eslatma ber" deyilgan bo'lsa, thinking va contacted o'rniga aynan shu tanlanadi;
 willcome - ofisga kelmoqchi; came - ofisga kelib bo'ldi; deposit - zaklad yoki pasport berdi;
 sold - to'liq sotildi; rejected - olmaydi, qiziqmaydi, adashib qoldirgan.
 
