@@ -26,6 +26,23 @@
 --ink:#eef7ff;--ink2:#9fbbd8;--grid:rgba(180,220,255,.11);--ring:rgba(160,212,255,.20);--glow:rgba(110,200,255,.22);--accent:#5cc4f5;--accent2:#8fa6ff}
 :root[data-theme=bahor]{--plane:#07140f;--bg1:#0f3d29;--bg2:#2a1530;--panel:rgba(16,38,30,.82);--panel2:rgba(30,62,48,.70);--side:rgba(11,29,23,.94);
 --ink:#eefbf3;--ink2:#9fc4b0;--grid:rgba(170,255,205,.10);--ring:rgba(140,240,190,.16);--glow:rgba(70,230,150,.18);--accent:#35d588;--accent2:#f27ea9}
+:root[data-theme=tun]{--plane:#070b12;--bg1:#0c2033;--bg2:#1d0c2c;--panel:rgba(13,20,31,.88);--panel2:rgba(23,34,50,.82);--side:rgba(10,15,24,.96);
+--ink:#eef6ff;--ink2:#93a7c2;--grid:rgba(90,200,255,.11);--ring:rgba(90,200,255,.24);--glow:rgba(34,211,238,.28);--accent:#22d3ee;--accent2:#c054f5;--s1:#22d3ee;--s2:#fb4d8d;--s3:#34e58a}
+[data-theme=tun] body{font-family:Bahnschrift,"DIN Alternate",system-ui,sans-serif;
+background:linear-gradient(rgba(90,200,255,.045) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,rgba(90,200,255,.045) 1px,transparent 1px) 0 0/34px 34px,radial-gradient(900px 600px at 10% -10%,var(--bg1),transparent 70%),radial-gradient(900px 700px at 105% 105%,var(--bg2),transparent 70%),var(--plane);background-attachment:fixed}
+[data-theme=tun] .card,[data-theme=tun] .kpi{border-radius:10px;box-shadow:0 0 0 1px rgba(90,200,255,.05),0 10px 30px rgba(0,0,0,.45),inset 0 0 28px rgba(34,211,238,.05)}
+[data-theme=tun] h2{text-transform:uppercase;letter-spacing:.05em}
+[data-theme=tun] .card>.head{margin:-16px -16px 14px;padding:11px 16px;border-bottom:1px solid var(--ring);background:linear-gradient(90deg,rgba(34,211,238,.10),transparent 70%)}
+[data-theme=tun] .kpi{--hue:#22d3ee;--accent:var(--hue);--accent2:var(--hue);border:1.5px solid var(--hue);background:linear-gradient(150deg,color-mix(in srgb,var(--hue) 20%,transparent),var(--panel) 65%);box-shadow:0 0 18px color-mix(in srgb,var(--hue) 38%,transparent),inset 0 0 24px color-mix(in srgb,var(--hue) 14%,transparent)}
+[data-theme=tun] .kpi:nth-child(4n+2 of .kpi){--hue:#c054f5}
+[data-theme=tun] .kpi:nth-child(4n+3 of .kpi){--hue:#34e58a}
+[data-theme=tun] .kpi:nth-child(4n of .kpi){--hue:#fb4d8d}
+[data-theme=tun] .kpi .k{text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:var(--ink)}
+[data-theme=tun] .kpi .v{color:var(--hue);text-shadow:0 0 16px color-mix(in srgb,var(--hue) 60%,transparent)}
+@media(min-width:861px){[data-theme=tun] nav button{text-transform:uppercase;letter-spacing:.04em}}
+[data-theme=tun] nav button[aria-pressed=true]{border-radius:4px;border-color:var(--ring);background:linear-gradient(90deg,rgba(34,211,238,.24),transparent);box-shadow:inset 3px 0 0 var(--accent),0 0 16px rgba(34,211,238,.18)}
+[data-theme=tun] .lead{border-color:color-mix(in srgb,var(--heat) 55%,transparent);border-radius:10px;box-shadow:0 0 16px color-mix(in srgb,var(--heat) 22%,transparent)}
+[data-theme=tun] .flow{box-shadow:inset 0 0 40px rgba(34,211,238,.12)}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:var(--plane)}
 body{min-height:100vh;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%;
@@ -231,11 +248,11 @@ const ICONS = {
   menu:"M4 6h16M4 12h16M4 18h16", refresh:"M20 11a8 8 0 10-.8 4.5M20 4v7h-7", full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", search:"M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"};
 const icon = n => `<svg class="ico" viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
 const TABS = [["home","Umumiy"],["ads","Reklama"],["videos","Videolar"],["people","Auditoriya"],["funnel","Voronka"],["leads","Lidlar"],["money","Pul"],["settings","Sozlama"]];
-const THEMES = {auto:["Fasl bo'yicha","🗓"], tun:["Tun","🌌"], yorug:["Oddiy yorug'","☀️"], kuz:["Kuz","🍂"], qish:["Qish","❄️"], bahor:["Bahor","🌸"]};
+const THEMES = {auto:["Fasl bo'yicha","🗓"], tun:["Asosiy","⚡"], yorug:["Oddiy yorug'","☀️"], kuz:["Kuz","🍂"], qish:["Qish","❄️"], bahor:["Bahor","🌸"]};
 
 const store = { get(k, d) { try { return localStorage.getItem("umra." + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem("umra." + k, v); } catch {} } };
 let period = store.get("period", "7"), tab = "home", data = null, seq = 0, metric = "spend";
-let theme = store.get("theme", "auto"), density = +store.get("density", matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 50);
+let theme = store.get("look", "tun"), density = +store.get("density", matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 50);
 let session = store.get("session", "");
 
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -537,7 +554,7 @@ function money() {
   return out;
 }
 function settings() {
-  const look = {auto:"linear-gradient(120deg,#163a5c,#0f3d29,#4a2408)", tun:"linear-gradient(135deg,#12333b,#1b1840)", yorug:"linear-gradient(135deg,#dbeafe,#fff)", kuz:"linear-gradient(135deg,#6b3410,#2a1206)", qish:"linear-gradient(135deg,#2a5b86,#101c3a)", bahor:"linear-gradient(135deg,#1b6b47,#4a2352)"};
+  const look = {auto:"linear-gradient(120deg,#163a5c,#0f3d29,#4a2408)", tun:"linear-gradient(135deg,#0b3b52,#3a0f52 60%,#52102f)", yorug:"linear-gradient(135deg,#dbeafe,#fff)", kuz:"linear-gradient(135deg,#6b3410,#2a1206)", qish:"linear-gradient(135deg,#2a5b86,#101c3a)", bahor:"linear-gradient(135deg,#1b6b47,#4a2352)"};
   return card("Mavzu", `<div class="themes">${Object.entries(THEMES).map(([k, [name, emoji]]) => `<button data-theme-key="${k}" aria-pressed="${k === theme}"><i style="background:${look[k]}">${emoji}</i>${name}</button>`).join("")}</div>`, {sub:"Fasl bo'yicha: dekabr–fevral qish, mart–may bahor, iyun–avgust tun, sentabr–noyabr kuz"}) +
     card("Animatsiya (qor, barg, gul)", `<input type="range" id="density" min="0" max="100" step="5" value="${density}"><div class="sub">0 — o'chiq, 100 — eng ko'p</div>`, {w:"w6"}) +
     card("Kirish", `<div class="sub">Qurilma bir yil eslab qoladi. Parolni almashtirish: botga /parol yangiparol. Hamma qurilmadan chiqarish: /chiqish.</div>${session ? '<button id="logout" style="margin-top:10px">Shu brauzerdan chiqish</button>' : ""}`, {w:"w6"});
@@ -545,7 +562,7 @@ function settings() {
 
 /* ---------- mavzu va animatsiya ---------- */
 const realTheme = () => theme !== "auto" && THEMES[theme] ? theme : ["qish","qish","bahor","bahor","bahor","tun","tun","tun","kuz","kuz","kuz","qish"][new Date().getMonth()];
-const COLORS = {tun:["#38a3f5","#8b6cf0","#22d3ee"], yorug:["#257de0","#6a4ce2","#00b894"], kuz:["#f59423","#e8542c","#f6c343"], qish:["#eaf6ff","#bfe3ff","#8fc7ff"], bahor:["#f7a8c4","#ffd0e0","#f27ea9"]};
+const COLORS = {tun:["#22d3ee","#c054f5","#fb4d8d"], yorug:["#257de0","#6a4ce2","#00b894"], kuz:["#f59423","#e8542c","#f6c343"], qish:["#eaf6ff","#bfe3ff","#8fc7ff"], bahor:["#f7a8c4","#ffd0e0","#f27ea9"]};
 const rand = (a, b) => a + Math.random() * (b - a);
 let flakes = {back:[], front:[]}, ribbon = [], clock = 0, frame = 0;
 function seed() {
@@ -581,7 +598,7 @@ function paint() {
   const kind = realTheme(), colors = COLORS[kind], rising = kind === "tun" || kind === "yorug";
   for (const layer of ["back","front"]) {
     const [g, w, h] = sizeCanvas($id(layer));
-    for (const p of flakes[layer]) {
+    for (const p of kind === "tun" ? [] : flakes[layer]) {
       p.y += (rising ? -.00035 : .0009) * p.v; p.x += Math.sin(clock * .012 * p.v + p.a) * .0004 + (kind === "kuz" ? .0003 : 0);
       if (p.y > 1.05) { p.y = -.05; p.x = Math.random(); } if (p.y < -.05) { p.y = 1.05; p.x = Math.random(); } if (p.x > 1.03) p.x = -.02;
       g.save(); g.globalAlpha = kind === "qish" ? .8 : .7; g.translate(p.x * w, p.y * h); g.rotate(p.a + clock * .008 * p.s);
@@ -594,7 +611,13 @@ function paint() {
   const sky = g.createLinearGradient(0, 0, 0, h), css = getComputedStyle(document.documentElement);
   sky.addColorStop(0, css.getPropertyValue("--bg1").trim()); sky.addColorStop(1, css.getPropertyValue("--plane").trim());
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  [[.62, .10, .22], [.74, .08, .38], [.86, .06, .60]].forEach(([base, height, alpha], layer) => {
+  if (kind === "tun") {
+    const top = h * .34;
+    g.strokeStyle = colors[0]; g.lineWidth = 1;
+    for (let i = -9; i <= 9; i++) { g.globalAlpha = .22; g.beginPath(); g.moveTo(w / 2 + i * w * .025, top); g.lineTo(w / 2 + i * w * .16, h); g.stroke(); }
+    for (let i = 0; i < 9; i++) { const k = ((i + clock * .006) % 9) / 9, y = top + (h - top) * k * k; g.globalAlpha = .08 + k * .28; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
+    g.globalAlpha = 1;
+  } else [[.62, .10, .22], [.74, .08, .38], [.86, .06, .60]].forEach(([base, height, alpha], layer) => {
     g.beginPath(); g.moveTo(0, h);
     for (let x = 0; x <= w + 18; x += 18) g.lineTo(x, h * base + Math.sin(x * .011 + layer * 2) * h * height + Math.sin(x * .031 + layer) * h * .03);
     g.lineTo(w, h); g.fillStyle = colors[layer]; g.globalAlpha = alpha * (kind === "qish" ? .5 : .28); g.fill();
@@ -604,7 +627,7 @@ function paint() {
     g.beginPath(); for (let x = 0; x <= w + 8; x += 8) g[x ? "lineTo" : "moveTo"](x, wave(x, l));
     g.strokeStyle = colors[l % 3]; g.globalAlpha = .45; g.lineWidth = l === 2 ? 2.5 : 1.2; g.shadowColor = colors[l % 3]; g.shadowBlur = 12; g.stroke(); g.shadowBlur = 0;
   }
-  for (const p of ribbon) {
+  for (const p of kind === "tun" ? [] : ribbon) {
     p.x = (p.x + .0016 * p.v) % 1;
     g.save(); g.globalAlpha = .9; g.translate(p.x * w, wave(p.x * w, p.l) + Math.sin(p.a + clock * .03) * 6); g.rotate(p.a + clock * .02 * p.v);
     shape(g, kind, p.r, colors[p.l % 3]); g.restore();
@@ -751,7 +774,7 @@ document.addEventListener("click", e => {
   if (b.dataset.period) { period = b.dataset.period; store.set("period", period); load(); }
   else if (b.dataset.tab) { tab = b.dataset.tab; draw(); scrollTo(0, 0); }
   else if (b.dataset.metric) { metric = b.dataset.metric; draw(); }
-  else if (b.dataset.themeKey) { theme = b.dataset.themeKey; store.set("theme", theme); applyTheme(); draw(); }
+  else if (b.dataset.themeKey) { theme = b.dataset.themeKey; store.set("look", theme); applyTheme(); draw(); }
   else if (b.id === "retry") load();
   else if (b.id === "refresh") load(!!data);
   else if (b.id === "logout") { session = ""; store.set("session", ""); seq++; tab = "home"; loginScreen(); }
