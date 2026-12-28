@@ -647,6 +647,7 @@ class App:
         if not lead or (uid != self.cfg.owner_id and (not op or lead["operator_id"] != uid)):
             return "Bu lid sizga biriktirilmagan."
         lid, action = lead["id"], p[0]
+        notes.remember(self, uid, lid)
         if action == "reopen":
             self.set_stage(lid, uid, "new", "qayta ochildi")
             self.q("UPDATE leads SET accepted=NULL, assigned=? WHERE id=?", self.clock(), lid)
@@ -697,6 +698,8 @@ class App:
         chat = m.get("chat", {})
         text = (m.get("text") or "").strip()
         cmd = text.split("@")[0].split(" ")[0] if text.startswith("/") else ""
+        if chat.get("type") == "private" and notes.rewrite_note(self, uid, text):
+            return
         if cmd == "/id":
             self.safe_send(chat["id"], f"chat_id: <code>{chat['id']}</code>\nuser_id: <code>{uid}</code>")
             return
@@ -795,6 +798,9 @@ class App:
         voice = (m.get("voice") or {}).get("file_id")
         text = (m.get("text") or m.get("caption") or "").strip()[:500] or ("🎤 ovozli xulosa" if voice else "")
         if not lead or not text:
+            return
+        if notes.IZOH.fullmatch(text):  # "izoh/ ..." faqat izohni yozadi, bosqich o'zgarmaydi
+            notes.rewrite_note(self, uid, text, lead)
             return
         if uid != self.cfg.owner_id and not (lead["operator_id"] == uid and
                                              self.one("SELECT 1 FROM operators WHERE tg_id=? AND approved=1", uid)):

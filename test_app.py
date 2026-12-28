@@ -140,6 +140,17 @@ class Flow(unittest.TestCase):
         self.press(OWNER, "go:1:willcome")
         self.assertEqual(self.lead()["note"], "ertalab onasi bilan ofisga keladi")
 
+    def test_izoh_prefix_rewrites_the_note_only(self):
+        self.new_lead()
+        self.press(OWNER, "st:1:willcome")
+        self.msg(OWNER, "izoh/ onasi bilan keladi")
+        self.assertEqual((self.lead()["note"], self.lead()["stage"]), ("onasi bilan keladi", "new"))
+        self.app.q("DELETE FROM pending")
+        self.msg(OWNER, "Izoh: ikki kishi")
+        self.assertEqual(self.lead()["note"], "ikki kishi")
+        self.msg(OWNER, "/izoh #1 pasport tayyor")
+        self.assertEqual(self.lead()["note"], "pasport tayyor")
+
     def test_weekly_reminder_is_moved_forward(self):
         self.new_lead()
         self.press(OWNER, "st:1:thinking")
