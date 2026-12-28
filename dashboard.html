@@ -125,9 +125,22 @@ tbody tr:hover{background:var(--grid)}
 .stats{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));margin-bottom:12px}
 .stats div{background:var(--panel2);border-radius:11px;padding:7px 9px}
 .stats b{display:block;font-size:16px}.stats span{color:var(--ink2);font-size:11px}
-.leads{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.lead{background:var(--panel2);border:1px solid var(--ring);border-radius:13px;padding:11px 13px;display:grid;gap:4px;align-content:start}
-.lead .a{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.leads{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));align-items:start}
+.lead{--heat:var(--accent);background:var(--panel2);border:1px solid var(--ring);border-radius:16px;overflow:hidden;cursor:pointer}
+.lead:hover,.lead:focus-visible{border-color:var(--heat);outline:0}
+.lead.hot{--heat:var(--critical)}.lead.warm{--heat:var(--warning)}.lead.cold{--heat:var(--ink2)}.lead.won{--heat:var(--good)}
+.lead .top,.lead section{padding:11px 14px;border-top:1px solid var(--grid)}
+.lead .top{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;flex-wrap:nowrap;background:color-mix(in srgb,var(--heat) 17%,transparent);color:var(--heat)}
+.lead .top b{font-size:17px;display:block}.lead .top small{font-size:12px;opacity:.85}
+.lead .heat{display:flex;gap:6px;align-items:center;font-weight:700;white-space:nowrap}
+.lead .row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}
+.lead .row span{display:flex;gap:8px;align-items:center;color:var(--ink2);white-space:nowrap}
+.lead .row b{text-align:right;overflow-wrap:anywhere;min-width:0}
+.lead .cap2{color:var(--ink2);font-size:12px}
+.lead .stage{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700}
+.lead .bell{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--warning);background:color-mix(in srgb,var(--warning) 12%,transparent)}
+.lead .more{display:none}.lead.open .more{display:block}.lead.open .more.bell{display:flex}
+.lead .hint{font-size:11.5px;color:var(--ink2);text-align:center;padding:6px;border-top:1px solid var(--grid)}
 select{background:var(--panel2);border:1px solid var(--ring);border-radius:10px;padding:8px 10px}
 option{background:var(--plane);color:var(--ink)}
 .themes{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
@@ -209,6 +222,12 @@ const ICONS = {
   leads:"M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
   money:"M12 3v18M16.5 7c-1-1.3-2.6-2-4.5-2-2.5 0-4 1.3-4 3.2 0 4.3 8.5 2.3 8.5 6.9 0 1.9-1.8 3.4-4.5 3.4-2.1 0-3.8-.8-4.8-2.3",
   settings:"M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM12 2v3M12 19v3M4.9 4.9L7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
+  user:"M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c.8-4 4-6 8-6s7.2 2 8 6",
+  phone:"M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z",
+  calendar:"M4 5h16v16H4zM4 10h16M8 3v4M16 3v4", plane:"M10 20l3-7h6a1.5 1.5 0 000-3h-6l-3-7H8l1.5 7H5L3.5 8H2l1 4-1 4h1.5L5 14h4.5L8 20z",
+  flame:"M12 22c4 0 7-2.7 7-6.5 0-3-2-5-3-7-1 2-2 2.5-3 2.5 1-4-1-7-3-9 0 4-5 7-5 13 0 4 3 7 7 7z",
+  bell:"M6 17V11a6 6 0 1112 0v6l2 2H4zM10 22h4", building:"M5 21V3h14v18zM9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2",
+  lock:"M6 11h12v10H6zM8.5 11V7.5a3.5 3.5 0 017 0V11",
   menu:"M4 6h16M4 12h16M4 18h16", refresh:"M20 11a8 8 0 10-.8 4.5M20 4v7h-7", full:"M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5", search:"M11 18a7 7 0 100-14 7 7 0 000 14zM20 20l-4-4"};
 const icon = n => `<svg class="ico" viewBox="0 0 24 24"><path d="${ICONS[n]}"/></svg>`;
 const TABS = [["home","Umumiy"],["ads","Reklama"],["videos","Videolar"],["people","Auditoriya"],["funnel","Voronka"],["leads","Lidlar"],["money","Pul"],["settings","Sozlama"]];
@@ -470,11 +489,37 @@ function leads() {
   const options = [["","Barcha bosqich"],["late","Muddati o'tgan"], ...c.stages.map(s => [s.key, s.label])];
   return card("Lidlar", '<div id="list"></div>', {sub:`${num(c.total)} ta lid tanlangan davrda`, tools:`<select id="stage">${options.map(([v, l]) => `<option value="${v}" ${v === stageFilter ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`});
 }
+const HEAT = {new:["","Yangi"], noanswer:["cold","Sovuq"], contacted:["warm","Iliq"], sent:["warm","Iliq"], thinking:["warm","Iliq"], willcome:["hot","Issiq"], came:["hot","Issiq"], deposit:["hot","Issiq"], sold:["won","Sotildi"], rejected:["cold","Rad"]};
+const openLeads = new Set();
+const phoneText = p => String(p || "").replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, "+998 $1 $2 $3 $4");
+function leadCard(l) {
+  const [tone, heat] = HEAT[l.stage] || ["", l.label], open = openLeads.has(l.id);
+  const row = (ic, label, value) => `<div class="row"><span>${ic ? icon(ic) : ""}${label}</span><b>${value}</b></div>`;
+  const text = v => v ? esc(v) : "—";
+  const remind = l.next_at && !["sold","rejected"].includes(l.stage) ? (l.stage === "willcome" ? l.next_at - 7200 : l.next_at) : null;
+  return `<article class="lead ${tone}${open ? " open" : ""}" data-lead="${l.id}" tabindex="0" aria-expanded="${open}">
+<div class="top"><div><b>Lid №${l.id}</b><small>Tushdi: ${stampText(l.created)}</small></div><div class="heat">${icon("flame")}${heat}</div></div>
+<section>${row("user","Ism", text(l.name))}${row("phone","Telefon", l.phone ? `<a href="tel:${esc(l.phone)}">${esc(phoneText(l.phone))}</a>` : "—")}${row("videos","Kreativ", text(l.video))}${row("people","Necha kishi", l.persons ? num(l.persons) + " kishi" : "—")}${row("calendar","Qachon boradi", text(l.when_text))}${row("plane","Qayerdan", text(l.city))}</section>
+<section><div class="cap2">Izoh</div><div>${text(l.note)}</div></section>
+<section><div class="cap2">Bosqich</div><div class="stage">${icon("building")}${esc(l.label.replace(/^[\d.]+\s*/, ""))}</div>${l.next_at ? `<div class="${l.overdue ? "down" : ""}">${stampText(l.next_at)}${l.overdue ? " · muddati o'tdi" : ""}</div>` : ""}${l.reason ? `<div>Sabab: ${esc(l.reason)}</div>` : ""}${l.waiting ? '<div class="cap2">⏳ sana yoki summa kutilmoqda</div>' : ""}</section>
+${remind ? `<section class="more bell">${icon("bell")}Xabar olish: ${stampText(remind)}</section>` : ""}
+<section class="more">${row("","Pasport", ["deposit","sold"].includes(l.stage) ? "Olindi" : "Hali yo'q")}${row("","To'lov", l.stage === "sold" ? "To'landi" : l.stage === "deposit" ? "Zaklad" : "Hali yo'q")}${row("lock","Komissiya", l.stage === "sold" && l.profit ? usd(l.profit, 0) : "To'lovdan keyin")}${row("","Operator", text(l.operator))}${l.extra ? `<div class="cap2">${esc(l.extra)}</div>` : ""}</section>
+<div class="hint">${open ? "Yopish ▲" : "Batafsil ▼"}</div></article>`;
+}
+function toggleLead(el) {
+  const id = +el.dataset.lead;
+  openLeads.has(id) ? openLeads.delete(id) : openLeads.add(id);
+  const open = el.classList.toggle("open");
+  el.setAttribute("aria-expanded", open);
+  el.querySelector(".hint").textContent = open ? "Yopish ▲" : "Batafsil ▼";
+}
+document.addEventListener("click", e => { const el = e.target.closest(".lead"); if (el && !e.target.closest("a")) toggleLead(el); });
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("lead")) { e.preventDefault(); toggleLead(e.target); } });
 function drawList() {
   if (!$id("list")) return;
   const find = $id("find").value.toLowerCase(), stage = stageFilter;
   const found = data.crm.leads.filter(l => (!stage || (stage === "late" ? l.overdue : l.stage === stage)) && (!find || `${l.name} ${l.phone} ${l.video} #${l.id}`.toLowerCase().includes(find)));
-  $id("list").innerHTML = found.length ? `<div class="leads">${found.map(l => `<div class="lead"><div class="a"><b>#${l.id} ${esc(l.name || "Ismsiz")}</b><a href="tel:${esc(l.phone)}">${esc(l.phone)}</a></div><div class="a"><span class="pill">${esc(l.label)}</span>${l.waiting ? '<span class="pill">⏳ sana kutilmoqda</span>' : ""}<span class="sub">${stampText(l.created)} · ${esc(l.operator)}</span></div><div class="sub">${esc(l.video)}</div>${l.note ? `<div>📝 ${esc(l.note)}</div>` : ""}${l.next_at ? `<div class="sub ${l.overdue ? "down" : ""}">${l.overdue ? "! Muddati o'tdi: " : "Keyingi aloqa: "}${stampText(l.next_at)}</div>` : ""}</div>`).join("")}</div>` : '<div class="empty">Lid topilmadi.</div>';
+  $id("list").innerHTML = found.length ? `<div class="leads">${found.map(leadCard).join("")}</div>` : '<div class="empty">Lid topilmadi.</div>';
 }
 function money() {
   const $ = data.money, v = data.meta ? data.meta.ads : [];

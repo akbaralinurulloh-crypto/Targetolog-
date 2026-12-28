@@ -303,7 +303,9 @@ def crm_data(app, since, until):
                            video=lead["source"] or "", stage=lead["stage"], label=STAGES[lead["stage"]],
                            note=(unfinished["note"] if unfinished else lead["note"]) or "",
                            waiting=bool(unfinished), created=lead["created"], next_at=lead["next_at"],
-                           overdue=overdue, operator=name, profit=lead["profit"], persons=lead["persons"]))
+                           overdue=overdue, operator=name, profit=lead["profit"], persons=lead["persons"],
+                           city=lead["city"] or "", when_text=lead["when_text"] or "", extra=lead["extra"] or "",
+                           reason=REASONS.get(lead["reason"], "") if lead["stage"] == "rejected" else ""))
 
     open_all = app.one("SELECT COUNT(*) c, SUM(next_at<?) late, SUM(operator_id IS NULL) free, "
                        "SUM(stage='new') fresh FROM leads WHERE stage NOT IN ('sold','rejected')", now)
