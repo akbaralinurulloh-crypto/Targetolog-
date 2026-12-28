@@ -9,8 +9,6 @@ import re
 from datetime import datetime
 
 log = logging.getLogger("notes")
-# "izoh/ matn", "izoh: matn", "/izoh matn", "izoh/ #51 matn"
-IZOH = re.compile(r"\s*(?:/izoh(?:@\w+)?(?=\s|/|:|$)|(?:izoh|изоҳ|изох)\s*[/:])[/:]?\s*(?:[#№](\d{1,5})\b)?\s*(.*)", re.I | re.S)
 PHONE = re.compile(r"\+?\d[\d\s()\-]{6,}\d")
 # "39 lid ni ber", "lid 39", "#39 lidni ko'rsat"
 ASK_LEAD = re.compile(r"\s*(?:[#№]?\s*(\d{1,5})\s*[- ]?\s*(?:lid|лид)(?:ni|ни)?|(?:lid|лид)\s*[#№]?\s*(\d{1,5})(?:\s*-?\s*(?:ni|ни))?)"
@@ -68,35 +66,36 @@ def analyze(app, text, lead, pressed=""):
                 stage=str(data.get("stage") or ""), next_at=next_at, repeat_days=repeat)
 
 
-def remember(app, uid, lid):
-    """Oxirgi ishlangan lid: "izoh/ ..." shu lidga yoziladi."""
-    app.kv(f"last:{uid}", lid)
-
-
-def rewrite_note(app, uid, text, lead=None):
-    """"izoh/ ..." — lidning izohi qaytadan yoziladi, bosqich o'zgarmaydi. Boshqa gap bo'lsa False.
-    lead: guruhda kartochkaga javob qilingan bo'lsa shu lid."""
-    m = IZOH.fullmatch(text or "")
-    if not m:
+def reply_note(app, uid, m):
+    """Bot "Lid #51: ... xulosasini yozing" degan (yoki kartochka) xabarga javob qilib yozilgan gap —
+    shu lidning izohi. Boshqa xabar bo'lsa False."""
+    asked = (m.get("reply_to_message") or {}).get("text") or ""
+    text = (m.get("text") or "").strip()[:500]
+    found = re.search(r"Lid #(\d+)", asked)
+    if not found or not text or text.startswith("/") or not ("xulosa" in asked.lower() or f"{found[0]} · " in asked):
         return False
-    pend = app.one("SELECT * FROM pending WHERE tg_id=?", uid)
-    lid = int(m[1]) if m[1] else lead["id"] if lead else pend["lead_id"] if pend else int(app.kv(f"last:{uid}") or 0)
+    lid = int(found[1])
     lead = app.one("SELECT * FROM leads WHERE id=?", lid)
     op = app.one("SELECT 1 FROM operators WHERE tg_id=? AND approved=1", uid)
-    note = m[2].strip()[:500]
     if not lead:
-        app.safe_send(uid, "Qaysi lid? Masalan: <code>izoh/ #51 ertaga keladi</code>")
-    elif uid != app.cfg.owner_id and not (op and lead["operator_id"] == uid):
+        app.safe_send(uid, f"Lid #{lid} topilmadi.")
+        return True
+    if uid != app.cfg.owner_id and not (op and lead["operator_id"] == uid):
         app.safe_send(uid, "Bu lid sizga biriktirilmagan.")
-    elif not note:
-        app.safe_send(uid, f"Lid #{lid}: <code>izoh/</code> dan keyin matnni yozing.")
-    else:
-        app.q("UPDATE leads SET note=?, dirty=1 WHERE id=?", note, lid)
-        if pend and pend["lead_id"] == lid:
-            app.q("UPDATE pending SET note=? WHERE tg_id=?", note, uid)
-        app.event(lid, uid, "izoh", note)
-        remember(app, uid, lid)
-        app.safe_send(uid, f"✅ Lid #{lid}: izoh yangilandi.\n📝 {html.escape(note)}")
+        return True
+    pend = app.one("SELECT * FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)
+    app.q("UPDATE leads SET note=?, dirty=1 WHERE id=?", text, lid)
+    app.event(lid, uid, "izoh", text)
+    app.safe_send(uid, f"✅ Lid #{lid}: izoh saqlandi.")
+    if lead["stage"] in ("sold", "rejected"):
+        app.q("DELETE FROM pending WHERE tg_id=? AND lead_id=?", uid, lid)
+        return True
+    pressed = pend["stage"] if pend else ""
+    if app.ai:  # izohdan xulosa va bosqich tugmalari
+        app.q("INSERT OR REPLACE INTO pending VALUES(?,?,?,NULL,?,'thinking')", uid, lid, pressed, text)
+        app.spawn(lambda: suggest(app, uid, lid, pressed, text))
+    elif pend and pend["step"] == "note" and pressed:
+        app.handle_text(uid, text)
     return True
 
 
@@ -114,7 +113,6 @@ def show_lead(app, uid, text):
         app.safe_send(uid, f"Lid #{lid} topilmadi.")
     else:
         app.q("DELETE FROM pending WHERE tg_id=?", uid)
-        remember(app, uid, lid)
         app.safe_send(uid, app.card(lead, True), app.buttons(lead))
         if app.ai and lead["stage"] not in ("sold", "rejected"):
             app.q("INSERT OR REPLACE INTO pending VALUES(?,?,'',NULL,NULL,'note')", uid, lid)

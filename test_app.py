@@ -140,16 +140,18 @@ class Flow(unittest.TestCase):
         self.press(OWNER, "go:1:willcome")
         self.assertEqual(self.lead()["note"], "ertalab onasi bilan ofisga keladi")
 
-    def test_izoh_prefix_rewrites_the_note_only(self):
+    def test_reply_to_the_bot_question_is_the_note_of_that_lead(self):
         self.new_lead()
-        self.press(OWNER, "st:1:willcome")
-        self.msg(OWNER, "izoh/ onasi bilan keladi")
-        self.assertEqual((self.lead()["note"], self.lead()["stage"]), ("onasi bilan keladi", "new"))
-        self.app.q("DELETE FROM pending")
-        self.msg(OWNER, "Izoh: ikki kishi")
-        self.assertEqual(self.lead()["note"], "ikki kishi")
-        self.msg(OWNER, "/izoh #1 pasport tayyor")
-        self.assertEqual(self.lead()["note"], "pasport tayyor")
+        self.new_lead("m2", phone="901111111")
+        self.fake_ai(stage="willcome", repeat_days=1)
+        self.press(OWNER, "st:2:contacted")  # hozirgi ish boshqa lid bo'lsa ham javob qilingani olinadi
+        self.app.handle_update({"message": {"from": {"id": OWNER}, "chat": {"id": OWNER, "type": "private"},
+                                            "text": "onasi bilan keladi", "reply_to_message": {
+                                                "text": "Lid #1: suhbat xulosasini yozing yoki ovozli xabar yuboring."}}})
+        self.assertEqual(self.lead(1)["note"], "onasi bilan keladi")
+        self.assertIsNone(self.lead(2)["note"])
+        self.press(OWNER, "go:1:willcome")
+        self.assertEqual(self.lead(1)["stage"], "willcome")
 
     def test_weekly_reminder_is_moved_forward(self):
         self.new_lead()
