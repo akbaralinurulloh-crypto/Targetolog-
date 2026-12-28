@@ -183,7 +183,10 @@ def date_from_sentence(app, uid, lid, text):
         app.safe_send(uid, f"Lid #{lid}: sanani tushunmadim. Masalan: <code>ertaga 10:00</code> yoki "
                            "<code>bir haftadan keyin</code>. Bekor qilish: /bekor")
         return
-    app.set_stage(lid, uid, pend["stage"], pend["note"], found["next_at"], pend["reason"],
+    note = pend["note"]
+    if len(text.split()) > 3:  # sanadan boshqa gap ham bor: izohga qo'shiladi
+        note = f"{note}. {text}"[:500] if note else text[:500]
+    app.set_stage(lid, uid, pend["stage"], note, found["next_at"], pend["reason"],
                   repeat_days=found["repeat_days"])
     app.q("DELETE FROM pending WHERE tg_id=?", uid)
     app.safe_send(uid, saved(app, lid, pend["stage"], found["next_at"], found["repeat_days"]))

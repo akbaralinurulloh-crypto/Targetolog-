@@ -878,6 +878,14 @@ class App:
             note, next_at = p["note"], None
         else:
             note, next_at = p["note"], self.parse_when(text)
+            if not next_at and (note or "").startswith("🎤"):
+                # ovozdan keyin yozilgan gap izohning o'zi: yo'qolmasin
+                if self.ai:
+                    self.q("UPDATE pending SET note=?, step='thinking' WHERE tg_id=?", text[:500], uid)
+                    self.safe_send(uid, "⏳ Izohni o'qiyapman…")
+                    self.spawn(lambda: notes.suggest(self, uid, p["lead_id"], p["stage"], text[:500]))
+                    return
+                self.q("UPDATE pending SET note=? WHERE tg_id=?", text[:500], uid)
             if not next_at and self.ai:
                 self.spawn(lambda: notes.date_from_sentence(self, uid, p["lead_id"], text[:300]))
                 return

@@ -131,6 +131,15 @@ class Flow(unittest.TestCase):
         self.app.handle_text(OWNER, "bir haftadan song")
         self.assertEqual(self.lead()["stage"], "thinking")
 
+    def test_text_written_after_a_voice_note_becomes_the_note(self):
+        self.new_lead()
+        self.fake_ai(stage="willcome", repeat_days=1)
+        self.press(OWNER, "st:1:willcome")
+        self.app.q("UPDATE pending SET note='🎤 ovozli xulosa', step='date' WHERE tg_id=?", OWNER)
+        self.app.handle_text(OWNER, "ertalab onasi bilan ofisga keladi")
+        self.press(OWNER, "go:1:willcome")
+        self.assertEqual(self.lead()["note"], "ertalab onasi bilan ofisga keladi")
+
     def test_weekly_reminder_is_moved_forward(self):
         self.new_lead()
         self.press(OWNER, "st:1:thinking")
