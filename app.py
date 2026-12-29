@@ -718,6 +718,8 @@ class App:
             return
         if chat.get("type") != "private":
             return
+        if text and not cmd and notes.command(self, uid, m):
+            return
         if text and not cmd and notes.reply_note(self, uid, m):
             return
         if text and not cmd and notes.show_lead(self, uid, text):

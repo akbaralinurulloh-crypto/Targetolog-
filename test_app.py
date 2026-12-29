@@ -153,6 +153,15 @@ class Flow(unittest.TestCase):
         self.press(OWNER, "go:1:willcome")
         self.assertEqual(self.lead(1)["stage"], "willcome")
 
+    def test_plain_command_moves_the_lead_without_buttons(self):
+        self.new_lead()
+        self.new_lead("m2", phone="901111111")
+        self.app.spawn = lambda f: f()
+        self.app.ai = lambda body: {"candidates": [{"content": {"parts": [{"text": json.dumps(
+            {"move": True, "lids": [1, 2], "stage": "willcome", "date": "", "repeat_days": 0})}]}}]}
+        self.msg(OWNER, "1 va 2 lidni ofisga keladiga o'tkaz")
+        self.assertEqual([self.lead(1)["stage"], self.lead(2)["stage"]], ["willcome", "willcome"])
+
     def test_weekly_reminder_is_moved_forward(self):
         self.new_lead()
         self.press(OWNER, "st:1:thinking")
